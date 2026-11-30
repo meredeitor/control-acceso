@@ -1298,7 +1298,9 @@ height: 100vh;
 .vale-activo-card.status-inicio{ border-left-color:var(--info)!important; }
 .vale-activo-card.status-fuera{ border-left-color:var(--bad)!important; }
 .vale-activo-card.status-finalizado{ border-left-color:var(--ok)!important; }
-.vale-activo-card.status-cancelado{ border-left-color:var(--muted)!important; }
+.vale-activo-card.status-cancelado{ position:relative; isolation:isolate; border-left-color:var(--muted)!important; }
+.vale-activo-cancel-watermark{ position:absolute; inset:0; z-index:1; display:grid; place-items:center; overflow:hidden; pointer-events:none; user-select:none; }
+.vale-activo-cancel-watermark span{ color:var(--bad); opacity:.19; font-size:clamp(1.4rem, 5vw, 2.4rem); font-weight:900; letter-spacing:.08em; transform:rotate(-28deg); }
 .vale-activo-card .vale-activo-signatures{ margin-top:10px; }
 .vale-activo-card .vale-activo-actions{ display:flex; justify-content:flex-end; gap:6px; margin-top:10px; }
 .vale-personal-card .vale-actions button[data-action]{ display:inline-grid; place-items:center; flex:0 0 40px; width:40px; min-width:40px; height:40px; padding:0; }

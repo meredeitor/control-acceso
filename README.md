@@ -2,9 +2,13 @@
 
 Aplicacion PWA para control operativo de accesos, citas, vales, bitacora de guardias, reportes y rondines de seguridad.
 
-Version actual de produccion: `v269`.
+Version actual de produccion: `v270`.
 
 Aplicacion publicada: https://meredeitor.github.io/control-acceso/
+
+## Novedades de v270
+
+- Las tarjetas de Vales de activo cancelados muestran la marca de agua CANCELADO.
 
 ## Novedades de v269
 
@@ -427,9 +431,9 @@ Esto fuerza a los equipos a descargar la nueva version de la app.
 
 Version actual:
 
-- Aplicacion visible: `v269`
-- Service Worker: `v269`
-- Cache productiva: `caborca-access-control-v269-20261127`
+- Aplicacion visible: `v270`
+- Service Worker: `v270`
+- Cache productiva: `caborca-access-control-v270-20261130`
 
 ## Mantenimiento recomendado
 

@@ -134,6 +134,7 @@ function renderValeActivoCard(v){
   const firmasRegistradas = firmas.filter(Boolean).length;
   return `
     <article class="tarjeta history-card provider-visit-card provider-kanban-card vale-activo-card status-${esc(statusMeta[1])}" data-action="verDetalleValeActivo" data-id="${esc(v.id)}" tabindex="0" aria-label="Ver detalle del vale ${esc(v.folio || v.id)}">
+      ${statusMeta[1] === "cancelado" ? '<span class="vale-activo-cancel-watermark" aria-hidden="true"><span>CANCELADO</span></span>' : ""}
       <div class="provider-card-top">
         <span class="provider-avatar" aria-hidden="true">${esc(iniciales)}</span>
         <span class="provider-card-name"><strong>${esc(activoNombre)}</strong><small>${esc(v.tipoActivo || "Activo")} · ${esc(v.nombre || "Solicitante no indicado")}</small></span>

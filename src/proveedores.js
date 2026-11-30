@@ -1843,6 +1843,7 @@ function helpAboutHtml(){
       <section class="help-panel">
         <h4>Versiones recientes</h4>
         <div class="help-changelog">
+          <div class="help-release"><b>v270</b><span>Las tarjetas de vales de activo cancelados muestran una marca de agua diagonal.</span></div>
           <div class="help-release"><b>v269</b><span>Los autorizadores de vales de activo pueden ver sus vales propios y los pendientes que les asignaron.</span></div>
           <div class="help-release"><b>v268</b><span>Administración puede registrar la hora real de regreso de un vale de personal abierto desde el historial, con PIN y motivo.</span></div>
           <div class="help-release"><b>v267</b><span>Vales de activo incorpora un menú de retorno y amplía las opciones de tipo y motivo en la app y el kiosco.</span></div>
