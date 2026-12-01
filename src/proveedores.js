@@ -1847,6 +1847,7 @@ function helpAboutHtml(){
       <section class="help-panel">
         <h4>Versiones recientes</h4>
         <div class="help-changelog">
+          <div class="help-release"><b>v274</b><span>El tablero de Vales de activo usa los registros confirmados por Firebase al actualizar.</span></div>
           <div class="help-release"><b>v273</b><span>Visitantes verifica citas repetidas y confirma su eliminación en Firebase antes de retirarlas del tablero.</span></div>
           <div class="help-release"><b>v272</b><span>Se incorpora Devoluciones de Exótico con tablero, historial, folios anuales, QR por vale y rol Calidad Exótico.</span></div>
           <div class="help-release"><b>v271</b><span>Los vales de activo cerrados aparecen en el tablero el día del cierre. Los vales abiertos siguen visibles.</span></div>
@@ -2759,9 +2760,9 @@ function fmt(ts){
       return [ROLES.DESARROLLO, ROLES.JEFE_DESARROLLO].includes(role);
     }
 
-    async function cloudFetchValesPropios(collectionName){
+    async function cloudFetchValesPropios(collectionName, leer=getDocs){
       if(!currentUser?.uid) return [];
-      const snap = await getDocs(query(collection(db, collectionName), where("createdByUid", "==", currentUser.uid), limit(300)));
+      const snap = await leer(query(collection(db, collectionName), where("createdByUid", "==", currentUser.uid), limit(300)));
       return snap.docs.map(d => ({ ...d.data(), id:d.id }));
     }
 
@@ -2862,13 +2863,13 @@ function fmt(ts){
         const ref = collection(db, COL_VALES_ACTIVOS);
         const identificadores = [["autorizadorUid", currentUser.uid], ["autorizadorEmail", String(currentUser.email || "").trim()]];
         for(const [field,value] of identificadores){
-          if(value) asignados.push(getDocs(query(ref, where(field, "==", value), where("status", "==", ValeStatus.PENDIENTE), limit(150))).then(snap => snap.docs.map(d => ({ ...d.data(), id:d.id }))));
+          if(value) asignados.push(getDocsFromServer(query(ref, where(field, "==", value), where("status", "==", ValeStatus.PENDIENTE), limit(150))).then(snap => snap.docs.map(d => ({ ...d.data(), id:d.id }))));
         }
       }
       if(usaBandejaPropiaValeActivo() && currentUser.role !== ROLES.JEFE_COMPRAS){
-        return combinarConsultasValesActivos([cloudFetchValesPropios(COL_VALES_ACTIVOS), ...asignados]);
+        return combinarConsultasValesActivos([cloudFetchValesPropios(COL_VALES_ACTIVOS,getDocsFromServer), ...asignados]);
       }
-      if(isRolDesarrollo()) return combinarConsultasValesActivos([cloudFetchValesPropios(COL_VALES_ACTIVOS), ...asignados]);
+      if(isRolDesarrollo()) return combinarConsultasValesActivos([cloudFetchValesPropios(COL_VALES_ACTIVOS,getDocsFromServer), ...asignados]);
       if(currentUser?.role === ROLES.JEFE_COMPRAS){
         const currentUid = String(currentUser?.uid || "");
         const currentEmail = String(currentUser?.email || "").trim();
@@ -2880,7 +2881,7 @@ function fmt(ts){
           scopedQueries.push(query(collection(db, COL_VALES_ACTIVOS), where("createdByEmail", "==", currentEmail), limit(200)));
         }
         if(!scopedQueries.length) return [];
-        const propias = scopedQueries.map(q => getDocs(q).then(snap => snap.docs.map(d => ({ ...d.data(), id:d.id }))));
+        const propias = scopedQueries.map(q => getDocsFromServer(q).then(snap => snap.docs.map(d => ({ ...d.data(), id:d.id }))));
         return combinarConsultasValesActivos([...propias, ...asignados]);
       }
 
@@ -2897,7 +2898,7 @@ function fmt(ts){
         orderBy("updatedTs", "desc"),
         limit(150)
       );
-      const generales = [activeQ, recentQ].map(q => getDocs(q).then(snap => snap.docs.map(d => ({ ...d.data(), id:d.id }))));
+      const generales = [activeQ, recentQ].map(q => getDocsFromServer(q).then(snap => snap.docs.map(d => ({ ...d.data(), id:d.id }))));
       return combinarConsultasValesActivos([...generales, ...asignados]);
     }
 
@@ -2907,7 +2908,8 @@ function fmt(ts){
       if(!completed.length) throw results[0]?.reason || new Error("No hay consultas de vales disponibles.");
       const failures = results.filter(result => result.status === "rejected");
       if(failures.length) console.warn("Lectura parcial de vales de activo", failures.map(result => result.reason));
-      return Array.from(new Map(completed.flatMap(result => result.value).map(v => [v.id,v])).values()).filter(isValeActivoVisible);
+      const vales=Array.from(new Map(completed.flatMap(result => result.value).map(v => [v.id,v])).values()).filter(isValeActivoVisible);
+      return { vales, parcial:failures.length>0 };
     }
 
     async function cloudFetchHistorialValesActivos(){
@@ -2918,15 +2920,22 @@ function fmt(ts){
       return arr;
     }
 
+    let solicitudValesActivos=0;
     async function syncValesActivos(force = false){
       if(!navigator.onLine || !currentUser || currentUser.role === ROLES.PENDIENTE) return;
       if(!shouldReadCloudStamp(cloudReadCache.valesActivos, CLOUD_READ_TTL.valesActivos, force)) return;
+      const solicitud=++solicitudValesActivos;
+      const usuario=currentUser;
       try{
-        const cloud = await cloudFetchValesActivos();
-        valesActivos = mergeById(valesActivos, cloud);
-        saveValesActivosLocal();
+        const {vales,parcial} = await cloudFetchValesActivos();
+        if(solicitud!==solicitudValesActivos || currentUser!==usuario) return;
+        // Un vale que salió del conjunto visible no debe seguir apareciendo con su estado anterior.
+        valesActivos = vales;
+        if(!parcial) saveValesActivosLocal();
+        else toast("Sincronización parcial","Se muestran los vales que Firebase pudo confirmar.","warn",4200);
         markCloudRead("valesActivos");
       }catch(e){
+        if(solicitud!==solicitudValesActivos || currentUser!==usuario) return;
         console.warn(e);
         markCloudRead("valesActivos");
         toast("Vales", "No se pudieron sincronizar vales de activos.", "warn", 3200);
