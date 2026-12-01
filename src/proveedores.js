@@ -1843,6 +1843,7 @@ function helpAboutHtml(){
       <section class="help-panel">
         <h4>Versiones recientes</h4>
         <div class="help-changelog">
+          <div class="help-release"><b>v271</b><span>Los vales de activo cerrados aparecen en el tablero el día del cierre. Los vales abiertos siguen visibles.</span></div>
           <div class="help-release"><b>v270</b><span>Las tarjetas de vales de activo cancelados muestran una marca de agua diagonal.</span></div>
           <div class="help-release"><b>v269</b><span>Los autorizadores de vales de activo pueden ver sus vales propios y los pendientes que les asignaron.</span></div>
           <div class="help-release"><b>v268</b><span>Administración puede registrar la hora real de regreso de un vale de personal abierto desde el historial, con PIN y motivo.</span></div>
@@ -2765,8 +2766,11 @@ function fmt(ts){
       }
       const activeStatuses = [ValeStatus.GENERADO, ValeStatus.PENDIENTE, ValeStatus.FUERA];
       if(activeStatuses.includes(v.status)) return true;
-      const ts = getValeDisplayTs(v);
-      return typeof ts === "number" && ts >= daysAgoStartTs(VALES_ACTIVOS_LOOKBACK_DAYS);
+      if(v.status !== ValeStatus.REGRESO_CANCELADO) return false;
+      const cierreTs = Number(v.canceladoTs || v.regresoTs ||
+        (v.qrDesactivadoMotivo === "SALIDA_SIN_REGRESO" ? v.salidaTs : 0) ||
+        v.qrDesactivadoTs || v.updatedTs || 0);
+      return cierreTs > 0 && isSameDay(cierreTs, new Date());
     }
 
     function renderCurrentAfterDepuracion(){
@@ -2867,7 +2871,7 @@ function fmt(ts){
       }
 
       const activeStatuses = [ValeStatus.GENERADO, ValeStatus.PENDIENTE, ValeStatus.FUERA];
-      const cutoffTs = daysAgoStartTs(VALES_ACTIVOS_LOOKBACK_DAYS);
+      const cutoffTs = daysAgoStartTs(0);
       const activeQ = query(
         collection(db, COL_VALES_ACTIVOS),
         where("status", "in", activeStatuses),
@@ -2875,8 +2879,8 @@ function fmt(ts){
       );
       const recentQ = query(
         collection(db, COL_VALES_ACTIVOS),
-        where("createdTs", ">=", cutoffTs),
-        orderBy("createdTs", "desc"),
+        where("updatedTs", ">=", cutoffTs),
+        orderBy("updatedTs", "desc"),
         limit(150)
       );
       const generales = [activeQ, recentQ].map(q => getDocs(q).then(snap => snap.docs.map(d => ({ ...d.data(), id:d.id }))));

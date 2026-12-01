@@ -1,7 +1,7 @@
 {
   "name": "Caborca Access Control",
   "short_name": "Caborca Access",
-  "version": "270",
+  "version": "271",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

@@ -91,7 +91,6 @@
     return true;
   }
 
-  const VALES_ACTIVOS_LOOKBACK_DAYS = 30;
 
   const CLOUD_READ_TTL = {
     visitasDia: 5 * 60 * 1000,
