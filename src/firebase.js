@@ -17,7 +17,7 @@
 
   import {
   getFirestore,
-  collection, doc, getDoc, getDocFromServer, getDocs, addDoc, writeBatch,
+  collection, doc, getDoc, getDocFromServer, getDocs, getDocsFromServer, addDoc, writeBatch,
   setDoc, updateDoc, deleteDoc,
   query, orderBy, limit, where, startAfter,
   serverTimestamp,

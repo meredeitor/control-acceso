@@ -2933,6 +2933,25 @@ async function confirmarEntrada(id) {
   renderVisitaReturnDashboard();
 }
 
+    let publicandoCita = false;
+
+    async function buscarCitaVisitanteDuplicada(v){
+      const normalizar=value=>String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().toLowerCase().replace(/\s+/g," ");
+      const minuto=Math.floor(v.fechaHoraTs/60000)*60000;
+      const igual=item=>isVisitante(item) && item.status!==Status.CANCELADO && String(item.id)!==String(v.id) &&
+        Math.floor(Number(item.fechaHoraTs)/60000)*60000===minuto &&
+        normalizar(item.nombreVisitante || item.proveedor)===normalizar(v.nombreVisitante || v.proveedor) &&
+        normalizar(item.empresa)===normalizar(v.empresa);
+      try{
+        const ref=collection(db,COL_VISITANTES);
+        const snap=await getDocsFromServer(query(ref,where("fechaHoraTs",">=",minuto),where("fechaHoraTs","<",minuto+60000)));
+        return snap.docs.map(d=>({...d.data(),id:d.id,tipoVisita:"visitante"})).find(igual);
+      }catch(error){
+        if(error.code!=="permission-denied") throw error;
+        return visitas.find(igual);
+      }
+    }
+
     async function eliminarVisita(id){
       if(!requirePerm("eliminar","Solo ADMIN puede eliminar registros.")) return;
       const idx = visitas.findIndex(x => x.id == id);
@@ -2945,13 +2964,22 @@ async function confirmarEntrada(id) {
         return;
       }
 
+      if(isVisitante(v)){
+        if(!navigator.onLine) return toast("Sin conexión","Conéctate para eliminar el registro de Firebase.","warn",4200);
+        try{ await cloudDeleteVisita(id,v); }
+        catch(error){
+          console.warn("Firebase no confirmó la eliminación del visitante:",error);
+          return toast("No se eliminó la visita","Firebase no confirmó la eliminación. Revisa tu conexión y tus permisos.","bad",5200);
+        }
+      }
+
       if(v.ocFileKey){ try{ await idbDelDoc(v.ocFileKey); }catch{} }
       if(v.facturaFileKey){ try{ await idbDelDoc(v.facturaFileKey); }catch{} }
 
-      visitas.splice(idx, 1);
+      visitas = visitas.filter(item => String(item.id) !== String(id));
       await saveVisitas();
 
-      if(navigator.onLine) { try{ await cloudDeleteVisita(id); }catch{} }
+      if(!isVisitante(v) && navigator.onLine) { try{ await cloudDeleteVisita(id); }catch{} }
 
       toast("Eliminado","Se eliminó el registro.","ok",2000);
 
@@ -3634,6 +3662,7 @@ function renderProveedores(lista){
         case "importProveedores": await importProveedoresDesdeExcel(); break;
 
         case "guardar": {
+          if(publicandoCita) return;
           if(!canCreateAnyCita()){
             toast("Acceso denegado","Tu rol no puede crear citas.","bad",2600);
             return;
@@ -3646,9 +3675,17 @@ function renderProveedores(lista){
           }
 
           el.disabled = true;
+          publicandoCita = true;
           const previousLabel = el.textContent;
           el.textContent = "Publicando…";
           try{
+            if(isVisitante(v)){
+              const duplicada=await buscarCitaVisitanteDuplicada(v);
+              if(duplicada){
+                toast("Cita ya registrada","Ya existe una cita del mismo visitante y empresa para esa fecha y hora.","warn",5200);
+                return;
+              }
+            }
             await cloudUpsertVisita(v);
             visitas.unshift(v);
             saveVisitasLocal();
@@ -3659,6 +3696,7 @@ function renderProveedores(lista){
             console.error("No se pudo publicar la cita:", e);
             toast("No se generó el QR", cloudCreateVisitaErrorMessage(e), "bad", 6000);
           }finally{
+            publicandoCita = false;
             if(el.isConnected){
               el.disabled = false;
               el.textContent = previousLabel;

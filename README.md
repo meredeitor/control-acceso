@@ -2,9 +2,13 @@
 
 Aplicacion PWA para control operativo de accesos, citas, vales, bitacora de guardias, reportes y rondines de seguridad.
 
-Version actual de produccion: `v272`.
+Version actual de produccion: `v273`.
 
 Aplicacion publicada: https://meredeitor.github.io/control-acceso/
+
+## Novedades de v273
+
+- Visitantes verifica citas duplicadas y confirma el borrado en Firebase antes de retirar la tarjeta.
 
 ## Novedades de v272
 
@@ -439,9 +443,9 @@ Esto fuerza a los equipos a descargar la nueva version de la app.
 
 Version actual:
 
-- Aplicacion visible: `v272`
-- Service Worker: `v272`
-- Cache productiva: `caborca-access-control-v272-20261201`
+- Aplicacion visible: `v273`
+- Service Worker: `v273`
+- Cache productiva: `caborca-access-control-v273-20261201`
 
 ## Mantenimiento recomendado
 

@@ -1847,6 +1847,7 @@ function helpAboutHtml(){
       <section class="help-panel">
         <h4>Versiones recientes</h4>
         <div class="help-changelog">
+          <div class="help-release"><b>v273</b><span>Visitantes verifica citas repetidas y confirma su eliminación en Firebase antes de retirarlas del tablero.</span></div>
           <div class="help-release"><b>v272</b><span>Se incorpora Devoluciones de Exótico con tablero, historial, folios anuales, QR por vale y rol Calidad Exótico.</span></div>
           <div class="help-release"><b>v271</b><span>Los vales de activo cerrados aparecen en el tablero el día del cierre. Los vales abiertos siguen visibles.</span></div>
           <div class="help-release"><b>v270</b><span>Las tarjetas de vales de activo cancelados muestran una marca de agua diagonal.</span></div>
@@ -3648,10 +3649,11 @@ function fmt(ts){
       return isVisitante(v) ? COL_VISITANTES : COL_VISITAS;
     }
 
-    async function cloudUpsertVisita(v){
+    async function cloudUpsertVisita(v,{soloExistente=false}={}){
       const ref = doc(db, colAcceso(v), String(v.id));
       const oldSnap = await getDoc(ref);
       const before = oldSnap.exists() ? { id: oldSnap.id, ...oldSnap.data() } : null;
+      if(soloExistente && !before) return;
       const after = {
         ...(before || {}),
         ...v,
@@ -3674,13 +3676,14 @@ function fmt(ts){
         v.qrActivo = after.qrActivo;
       }
       const batch = writeBatch(db);
-      batch.set(ref, after, { merge: true });
+      if(soloExistente) batch.update(ref, after);
+      else batch.set(ref, after, { merge: true });
       addResumenDiffToBatch(batch, before, after);
       await batch.commit();
     }
 
-    async function cloudDeleteVisita(id){
-      const local = visitas.find(v => String(v.id) === String(id));
+    async function cloudDeleteVisita(id, visita=null){
+      const local = visita || visitas.find(v => String(v.id) === String(id));
       const ref = doc(db, local ? colAcceso(local) : COL_VISITAS, String(id));
       const oldSnap = await getDoc(ref);
       const before = oldSnap.exists() ? { id: oldSnap.id, ...oldSnap.data() } : null;
@@ -3845,7 +3848,7 @@ async function pushRecentToCloud(){
     if(!top.length) return;
 
     // IMPORTANTE: sanitiza antes de mandar
-    await Promise.all(top.map(v => cloudUpsertVisita(sanitizeForFirestore(v))));
+    await Promise.all(top.map(v => cloudUpsertVisita(sanitizeForFirestore(v),{soloExistente:isVisitante(v)})));
     const maxSentTs = Math.max(lastPushTs, ...top.map(v => Number(v.updatedTs || v.createdTs || 0)).filter(Boolean));
     localStorage.setItem(LS_LAST_VISITAS_PUSH_TS, String(maxSentTs || Date.now()));
   }catch(e){
