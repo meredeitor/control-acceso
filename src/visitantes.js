@@ -3415,6 +3415,15 @@ function renderProveedores(lista){
       const id = el.dataset.id;
 
       switch(action){
+        case "exoticoTablero": await renderDevolucionesExotico(); break;
+        case "exoticoHistorial": await renderDevolucionesExotico({historial:true}); break;
+        case "exoticoNuevo": nuevoValeExotico(); break;
+        case "exoticoAvanzar":
+        case "exoticoIncidencia":
+        case "exoticoCancelar": abrirMovimientoExotico(action,id); break;
+        case "exoticoSalida": await salidaValeExotico(id); break;
+        case "exoticoQr": await verQrExotico(id); break;
+        case "exoticoDetalle": abrirDetalleValeExotico(id); break;
         case "toggleKanbanDetails": toggleKanbanDetails(el); break;
         case "kanbanDetailsNoop": break;
         case "logout": await doLogout(); break;
@@ -3941,7 +3950,7 @@ document.addEventListener("focusout", (e) => {
 });
 
 document.addEventListener("keydown", (e) => {
-  const providerCard = e.target.closest?.(".provider-kanban-card[data-action='ficha'],.vale-activo-card[data-action='verDetalleValeActivo']");
+  const providerCard = e.target.closest?.(".provider-kanban-card[data-action='ficha'],.vale-activo-card[data-action='verDetalleValeActivo'],article[data-action='exoticoDetalle']");
   if(!providerCard || (e.key !== "Enter" && e.key !== " ")) return;
   if(e.target.closest?.("button,a,input,select,textarea,summary,[data-action='kanbanDetailsNoop']")) return;
   e.preventDefault();

@@ -875,7 +875,7 @@ function renderModuleHome(){
 
   const firstName = esc(String(currentUser?.nombre || currentUser?.name || "").trim().split(/\s+/)[0] || "");
   const menuIcons = {dashboard_proveedores:"📊",nuevo:"📅",citas_proveedores:"🗂️",dashboard_visitantes:"📈",nuevo_visitante:"➕",citas_visitantes:"📋",vales_personal:"📊",nuevo_vale_personal:"➕",proximos_vales_personal:"📅",vales_activos:"📊",nuevo_vale_activo:"➕",historial_vales_personal:"🕘",historial_vales_activos:"🧭",scan:"▦",bitacora_guardia:"📝",rondinero:"🛡️",historial:"🕘",reportes:"📊",reporte_encuesta_visitantes:"😊",reporte_nominas:"🧾",reporte_cambios:"↻",export_excel:"X",export_pdf:"PDF",mi_cuenta:"🔒",mi_pin:"🔐",roles:"👥",role_permissions:"🔑",personas_visita:"📇",proveedores:"🚚",sesiones_activas:"●",eliminarfinalizados:"🗑️",duplicados_vales_personal:"🧹",depurar_30d:"📆",depurar_base:"⚠️",help_guide:"?",help_about:"ⓘ"};
-  const link = (key,label,show=true,description="") => show ? `<button class="access-menu-link" data-sb="${key}"><span class="access-kiosk-icon" aria-hidden="true">${menuIcons[key] || "•"}</span><span class="access-kiosk-label">${label}</span>${description ? `<span class="access-kiosk-description">${description}</span>` : ""}</button>` : "";
+  const link = (key,label,show=true,description="",iconKey=key) => show ? `<button class="access-menu-link" data-sb="${key}"><span class="access-kiosk-icon" aria-hidden="true">${menuIcons[iconKey] || "•"}</span><span class="access-kiosk-label">${label}</span>${description ? `<span class="access-kiosk-description">${description}</span>` : ""}</button>` : "";
   const group = (title,description,icon,iconClass,items) => {
     const links = items.filter(Boolean).join("");
     return links ? `<details class="access-menu-group"><summary class="access-menu-group-head"><span class="access-home-icon ${iconClass}">${icon}</span><div><h3>${title}</h3><p>${description}</p></div><span class="access-menu-caret" aria-hidden="true">›</span></summary><div class="access-menu-links">${links}</div></details>` : "";
@@ -894,6 +894,10 @@ function renderModuleHome(){
       link("vales_activos","Dashboard",hasPerm("ver_vales_activos"),"Operación de activos"),
       link("nuevo_vale_activo","Nuevo vale",hasPerm("crear_vale_activo"),"Generar un nuevo vale de activo"),
       link("historial_vales_activos","Historial",hasPerm("ver_historial_vales_activos") && [ROLES.ADMIN,ROLES.GUARDIA].includes(currentUser?.role),"Recorrido de Vales de Activo")]),
+    group("Devoluciones de Exótico","Sobrantes, cambios físicos y reposiciones","↩","provider",[
+      link("devoluciones_exotico","Dashboard",puedeVerExotico(),"Operación de devoluciones","vales_activos"),
+      link("nuevo_vale_exotico","Nuevo vale",puedeOperarExotico("calidad"),"Generar un nuevo vale de devolución","nuevo_vale_activo"),
+      link("historial_exotico","Historial",puedeVerExotico(),"Recorrido de Vales de Exótico","historial_vales_activos")]),
     group("Guardia y Rondinero","Operación de seguridad","🛡","rounds",[
       link("scan","Escáner de accesos",hasPerm("escanear_qr"),"Proveedores, visitantes y vales"),link("bitacora_guardia","Bitácora",hasPerm("ver_bitacora_guardia")),link("rondinero","Rondinero",hasPerm("rondinero_ver"))]),
     group("Reportes","Consultas y exportaciones","📊","provider",[
@@ -1843,6 +1847,7 @@ function helpAboutHtml(){
       <section class="help-panel">
         <h4>Versiones recientes</h4>
         <div class="help-changelog">
+          <div class="help-release"><b>v272</b><span>Se incorpora Devoluciones de Exótico con tablero, historial, folios anuales, QR por vale y rol Calidad Exótico.</span></div>
           <div class="help-release"><b>v271</b><span>Los vales de activo cerrados aparecen en el tablero el día del cierre. Los vales abiertos siguen visibles.</span></div>
           <div class="help-release"><b>v270</b><span>Las tarjetas de vales de activo cancelados muestran una marca de agua diagonal.</span></div>
           <div class="help-release"><b>v269</b><span>Los autorizadores de vales de activo pueden ver sus vales propios y los pendientes que les asignaron.</span></div>
@@ -2184,6 +2189,14 @@ if(sb && !e.target.closest('[data-no-sb]')){
 if(!sb) return;
 
   const key = sb.dataset.sb;
+
+  if(key === "devoluciones_exotico" || key === "nuevo_vale_exotico" || key === "historial_exotico"){
+    sbClose();
+    if(key === "nuevo_vale_exotico"){
+      if(puedeOperarExotico("calidad") && await renderDevolucionesExotico()) nuevoValeExotico();
+    }else await renderDevolucionesExotico({historial:key === "historial_exotico"});
+    return;
+  }
 
   if(key === 'grupo_proveedores'){
     toggleSbSub(document.getElementById('sbProveedoresToggle'), sbProveedoresSub);

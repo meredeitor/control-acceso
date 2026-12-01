@@ -9,6 +9,7 @@ const sourceFiles = [
   "firebase.js",
   "proveedores.js",
   "vales-activos.js",
+  "devoluciones-exotico.js",
   "rondinero.js",
   "vales-personal.js",
   "reportes.js",

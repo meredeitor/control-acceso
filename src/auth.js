@@ -1,4 +1,4 @@
-  const APP_VERSION = "v271";
+  const APP_VERSION = "v272";
   const THEMES = ["dark", "light"];
   const THEME_LABELS = {
     dark: "Tema: Oscuro",

@@ -2,9 +2,13 @@
 
 Aplicacion PWA para control operativo de accesos, citas, vales, bitacora de guardias, reportes y rondines de seguridad.
 
-Version actual de produccion: `v271`.
+Version actual de produccion: `v272`.
 
 Aplicacion publicada: https://meredeitor.github.io/control-acceso/
+
+## Novedades de v272
+
+- Devoluciones de Exótico incorpora tablero, historial, detalle, folios anuales, QR por vale y el rol Calidad Exótico.
 
 ## Novedades de v271
 
@@ -435,9 +439,9 @@ Esto fuerza a los equipos a descargar la nueva version de la app.
 
 Version actual:
 
-- Aplicacion visible: `v271`
-- Service Worker: `v271`
-- Cache productiva: `caborca-access-control-v271-20261201`
+- Aplicacion visible: `v272`
+- Service Worker: `v272`
+- Cache productiva: `caborca-access-control-v272-20261201`
 
 ## Mantenimiento recomendado
 

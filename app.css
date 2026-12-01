@@ -1328,6 +1328,8 @@ height: 100vh;
   .vale-activo-detail-fields{ grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px; }
 }
 .vale-activo-card .provider-card-name small{ overflow-wrap:anywhere; }
+.exotico-card .provider-card-ops{ overflow-wrap:anywhere; }
+.exotico-card .vale-actions{ margin-top:10px; }
 .vale-activo-card .provider-card-name strong,
 .vale-activo-card .provider-mini-pill{ overflow-wrap:anywhere; white-space:normal; }
 @media (max-width:760px){
@@ -3344,6 +3346,11 @@ html[data-theme="copper"] .pill .dot.muted{ background:#94a3b8 !important; }
     .citas-icon-action svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
     .citas-icon-action.danger{color:#dc2626}
     .vale-history-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px}
+    #historialExoticoResultados{grid-template-columns:minmax(0,1fr)}
+    @media(min-width:681px){#historialExoticoResultados{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media(min-width:1025px){#historialExoticoResultados{grid-template-columns:repeat(3,minmax(0,1fr))}}
+    #historialExoticoResultados .vale-history-card{overflow-wrap:anywhere}
+    article[data-action="exoticoDetalle"]{cursor:pointer}
     .vale-history-card{min-width:0;padding:16px;border:1px solid var(--border);border-radius:18px;background:var(--panel);box-shadow:0 10px 26px rgba(15,23,42,.07)}
     .vale-history-card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
     .vale-history-card-head>div{min-width:0}

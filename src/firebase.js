@@ -138,6 +138,7 @@
     ANFITRION: "anfitrion",
     GUARDIA: "guardia",
     CALIDAD: "calidad",
+    CALIDAD_EXOTICO: "calidad_exotico",
     CONTRALORIA: "contraloria",
     SERVICIO_MEDICO: "servicio_medico",
     RECEPCIONISTA: "recepcionista",
@@ -146,6 +147,7 @@
   const ALL_ROLES = Object.values(ROLES);
 
   const ALL_PERMS = [
+    "gestionar_devoluciones_exotico",
     "ver_dashboard_proveedores","ver_dashboard_visitantes","ver_historial","ver_ficha","crear_cita","crear_cita_visitante","escanear_qr",
     "registrar_entrada","ver_documentos","dictaminar","despachar",
     "registrar_salida","exportar_excel","limpiar_finalizados",
@@ -162,6 +164,11 @@
   ];
 
  
+const PERMISOS_CALIDAD = [
+  "ver_dashboard_proveedores","ver_dashboard_visitantes","ver_historial","ver_reportes",
+  "ver_ficha","escanear_qr","ver_documentos","dictaminar","despachar","ver_qr"
+];
+
 const PERMISOS = {
   [ROLES.ADMIN]: ALL_PERMS,
   [ROLES.COORDINADOR]: ALL_PERMS.filter(p =>
@@ -196,18 +203,8 @@ const PERMISOS = {
     "rondinero_ejecutar"
   ],
 
-  [ROLES.CALIDAD]: [
-    "ver_dashboard_proveedores",
-    "ver_dashboard_visitantes",
-    "ver_historial",
-    "ver_reportes",
-    "ver_ficha",
-    "escanear_qr",          // ✅ CLAVE
-    "ver_documentos",
-    "dictaminar",
-    "despachar",
-    "ver_qr"
-  ],
+  [ROLES.CALIDAD]: PERMISOS_CALIDAD,
+  [ROLES.CALIDAD_EXOTICO]: [...PERMISOS_CALIDAD,"gestionar_devoluciones_exotico"],
 
 [ROLES.JEFE_TI]: [
   "ver_dashboard_visitantes",
@@ -344,6 +341,7 @@ const ROLE_PERMS_DOC_ID = "role_permissions";
 const ROLE_PERMS_SCHEMA_VERSION = 8;
 
 const PERM_LABELS = {
+  gestionar_devoluciones_exotico: "Elaborar y validar devoluciones de Exótico",
   ver_dashboard_proveedores: "Ver dashboard de proveedores",
   ver_dashboard_visitantes: "Ver dashboard de visitantes",
   ver_historial: "Ver historial",
@@ -403,7 +401,8 @@ const PERM_GROUPS = [
   { title:"Vales de personal", perms:["ver_vales_personal","crear_vale_personal","autorizar_vale_personal","autorizar_vale_personal_emergencia","registrar_salida_personal","registrar_regreso_personal","ver_permisos_imss","crear_permiso_imss","ver_historial_vales_personal"] },
   { title:"Vales de activos", perms:["ver_vales_activos","crear_vale_activo","autorizar_vale_activo","registrar_salida_activo","registrar_regreso_activo","ver_historial_vales_activos"] },
   { title:"Guardia y Rondinero", perms:["ver_bitacora_guardia","crear_bitacora_guardia","rondinero_ver","rondinero_ejecutar","rondinero_configurar","rondinero_reportes"] },
-  { title:"Administraci\u00f3n", perms:["admin_roles","admin_proveedores","ver_sesiones_activas"] }
+  { title:"Administraci\u00f3n", perms:["admin_roles","admin_proveedores","ver_sesiones_activas"] },
+  { title:"Devoluciones de Exótico", perms:["gestionar_devoluciones_exotico"] }
 ];
 
 function normalizePermList(perms, role=""){
@@ -414,6 +413,7 @@ function normalizePermList(perms, role=""){
 }
 
 function roleLabel(role){
+  if(role === ROLES.CALIDAD_EXOTICO) return "Calidad Exótico";
   if(role === ROLES.JEFE_TI) return "Jefe de TI";
   if(role === ROLES.JEFE_RESTRINGIDO) return "Jefe restringido";
   if(role === ROLES.DESARROLLO) return "Desarrollo";
