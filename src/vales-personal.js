@@ -1,3 +1,8 @@
+function visibilidadValePersonalPropioJefe(v){
+  if(currentUser?.role !== ROLES.JEFE || !currentUser.uid || v.createdByUid !== currentUser.uid || !isValePersonalDelUsuarioActual(v)) return null;
+  return v.status !== ValeStatus.PENDIENTE && Boolean(v.autorizadoTs);
+}
+
 async function renderValesPersonal(refresh=true){
   if(!requirePerm("ver_vales_personal","Tu rol no puede ver vales de personal.")) return;
   currentView = "vales_personal";
@@ -14,6 +19,8 @@ async function renderValesPersonal(refresh=true){
   const term = valeSearchTerms.personal.trim().toLowerCase();
   const allList = valesPersonal
     .filter(v => {
+      const propio=visibilidadValePersonalPropioJefe(v);
+      if(propio !== null) return propio;
       if(currentUser?.role === ROLES.SERVICIO_MEDICO) return isPermisoImss(v);
       if(currentUser?.role === ROLES.JEFE_DESARROLLO) return v.createdByUid === currentUser.uid || (hasPerm("autorizar_vale_personal") && esAutorizadorAsignadoValePersonal(v));
       if(![ROLES.JEFE, ROLES.JEFE_RESTRINGIDO, ROLES.JEFE_COMPRAS].includes(currentUser?.role)) return true;
@@ -64,7 +71,7 @@ async function renderValesPersonal(refresh=true){
           <div class="provider-dashboard-hero-icon" aria-hidden="true">👤</div>
           <div>
             <h2>Vales de salida de personal</h2>
-            <p>${[ROLES.JEFE, ROLES.JEFE_RESTRINGIDO].includes(currentUser?.role) ? "Mostrando únicamente los vales donde estás asignado como autorizador." : currentUser?.role === ROLES.SERVICIO_MEDICO ? "Permisos IMSS emitidos por Servicio Médico y controlados por horario." : "Control de permisos del día en curso, salida, regreso y tiempo autorizado."}</p>
+            <p>${currentUser?.role === ROLES.JEFE ? "Vales asignados para autorizar y tus vales propios ya autorizados." : currentUser?.role === ROLES.JEFE_RESTRINGIDO ? "Mostrando únicamente los vales donde estás asignado como autorizador." : currentUser?.role === ROLES.SERVICIO_MEDICO ? "Permisos IMSS emitidos por Servicio Médico y controlados por horario." : "Control de permisos del día en curso, salida, regreso y tiempo autorizado."}</p>
           </div>
         </div>
         <div class="provider-dashboard-date"><span aria-hidden="true">●</span>${new Date().toLocaleDateString()}</div>
@@ -202,6 +209,8 @@ async function renderProximosValesPersonal(refresh=true){
     }
   }
   const list = valesPersonal.filter(v => String(v.fecha || "") > todayISO()).filter(v => {
+    const propio=visibilidadValePersonalPropioJefe(v);
+    if(propio !== null) return propio;
     if(currentUser?.role === ROLES.SERVICIO_MEDICO) return isPermisoImss(v);
     if(currentUser?.role === ROLES.JEFE_DESARROLLO) return v.createdByUid === currentUser.uid || (hasPerm("autorizar_vale_personal") && esAutorizadorAsignadoValePersonal(v));
     if(![ROLES.JEFE,ROLES.JEFE_RESTRINGIDO,ROLES.JEFE_COMPRAS].includes(currentUser?.role)) return true;

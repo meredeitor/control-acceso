@@ -1847,6 +1847,7 @@ function helpAboutHtml(){
       <section class="help-panel">
         <h4>Versiones recientes</h4>
         <div class="help-changelog">
+          <div class="help-release"><b>v275</b><span>El rol Jefe puede consultar los vales propios que ya fueron autorizados.</span></div>
           <div class="help-release"><b>v274</b><span>El tablero de Vales de activo usa los registros confirmados por Firebase al actualizar.</span></div>
           <div class="help-release"><b>v273</b><span>Visitantes verifica citas repetidas y confirma su eliminación en Firebase antes de retirarlas del tablero.</span></div>
           <div class="help-release"><b>v272</b><span>Se incorpora Devoluciones de Exótico con tablero, historial, folios anuales, QR por vale y rol Calidad Exótico.</span></div>
@@ -3118,6 +3119,7 @@ function fmt(ts){
       const currentEmail = String(currentUser?.email || "").trim().toLowerCase();
       if([ROLES.JEFE, ROLES.JEFE_RESTRINGIDO, ROLES.JEFE_COMPRAS].includes(currentUser?.role)){
         const scopedQueries = [];
+        if(currentUid && currentUser.role === ROLES.JEFE) scopedQueries.push(query(collection(db, COL_VALES_PERSONAL), where("createdByUid", "==", currentUid), limit(300)));
         if(currentUid) scopedQueries.push(query(collection(db, COL_VALES_PERSONAL), where("autorizadorUid", "==", currentUid), limit(300)));
         if(currentEmail) scopedQueries.push(query(collection(db, COL_VALES_PERSONAL), where("autorizadorEmail", "==", currentEmail), limit(300)));
         const results = await Promise.all(scopedQueries.map(item => getDocs(item)));
