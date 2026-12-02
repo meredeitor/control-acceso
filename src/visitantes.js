@@ -3537,6 +3537,7 @@ function renderProveedores(lista){
         case "editarValeActivo": await openValeModal(id); break;
         case "closeValeModal": closeValeModal(); break;
         case "guardarValeActivo": await guardarValeActivo(); break;
+        case "iniciarConsecutivoActivo": await prepararConsecutivoValeActivo(el); break;
         case "verDetalleValeActivo": abrirDetalleValeActivo(id); break;
         case "verValeQR": await renderValeQR(id); break;
         case "setValeStatus": await iniciarRegistroValeActivo(id, el.dataset.status); break;

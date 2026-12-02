@@ -60,6 +60,7 @@ async function renderValesActivos(refresh=true){
         <div class="vale-dashboard-tools">
           <input id="valeSearchActivos" type="search" name="buscar_vales_activos_no_login" autocomplete="off" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore="true" value="${esc(valeSearchTerms.activos)}" placeholder="Buscar folio, activo, serie..." aria-label="Buscar vales de activo">
           <button class="secondary" data-action="refreshVales" data-tipo="activos">Actualizar</button>
+          ${currentUser?.role === ROLES.ADMIN ? '<button type="button" class="secondary" data-action="iniciarConsecutivoActivo">Inicializar folios del año</button>' : ""}
           ${hasPerm("escanear_qr") ? `<button class="secondary" data-action="scan" data-from="vales_activos">Escanear QR</button>` : ""}
         </div>
       </div>
@@ -448,7 +449,7 @@ const COL_CONSECUTIVOS_VALE_ACTIVO = "vales_activos_consecutivos";
 
 async function inicializarFolioValeActivo(anio){
   const ref=doc(db,COL_CONSECUTIVOS_VALE_ACTIVO,anio);
-  if((await getDocFromServer(ref)).exists()) return;
+  if((await getDocFromServer(ref)).exists()) return false;
   if(currentUser?.role !== ROLES.ADMIN) throw new Error("Un administrador debe iniciar el consecutivo anual de Vales de activo.");
   const prefijo=`VA-${anio}-`;
   const existentes=await getDocsFromServer(query(collection(db,COL_VALES_ACTIVOS),where("folio",">=",prefijo),where("folio","<",prefijo+"\uf8ff")));
@@ -457,10 +458,25 @@ async function inicializarFolioValeActivo(anio){
     const sufijo=String(item.data().folio || "").slice(prefijo.length);
     if(/^\d+$/.test(sufijo) && Number.isSafeInteger(Number(sufijo))) ultimoNumero=Math.max(ultimoNumero,Number(sufijo));
   }
-  await runTransaction(db,async tx=>{
-    if((await tx.get(ref)).exists()) return;
+  return runTransaction(db,async tx=>{
+    if((await tx.get(ref)).exists()) return false;
     tx.set(ref,{ultimoNumero,ultimoValeId:""});
+    return true;
   });
+}
+
+async function prepararConsecutivoValeActivo(button){
+  if(currentUser?.role !== ROLES.ADMIN || button.disabled) return;
+  if(!navigator.onLine) return toast("Sin conexión","Conéctate para inicializar los folios.","warn");
+  button.disabled=true;
+  try{
+    const anio=todayISO().slice(0,4);
+    const iniciado=await inicializarFolioValeActivo(anio);
+    toast(iniciado ? "Folios inicializados" : "Folios ya disponibles",`El consecutivo ${anio} está listo para quienes generan vales.`,"ok",4200);
+  }catch(error){
+    console.warn("No se pudo inicializar el consecutivo de activos",error);
+    toast("No se pudo inicializar","Verifica que estén publicadas las reglas de Firestore del consecutivo.","bad",5200);
+  }finally{button.disabled=false;}
 }
 
 async function guardarValeActivo(){
@@ -490,10 +506,9 @@ async function guardarValeActivo(){
   };
   save.disabled=true;
   try{
-    if(currentUser?.role===ROLES.ADMIN) await inicializarFolioValeActivo(anio);
     const registrado=await runTransaction(db,async tx=>{
       const estado=(await tx.get(consecutivo)).data();
-      if(!estado) throw new Error("Pide a un administrador que genere el primer vale del año para iniciar el consecutivo.");
+      if(!estado) throw new Error("Pide a un administrador que inicialice los folios del año desde el tablero de Vales de activo.");
       if(!Number.isSafeInteger(estado.ultimoNumero) || estado.ultimoNumero<0 || estado.ultimoNumero>=Number.MAX_SAFE_INTEGER) throw new Error("El consecutivo anual requiere revisión.");
       const folioNumero=estado.ultimoNumero+1;
       const nuevo={...v,folioAnio:anio,folioNumero,folio:`VA-${anio}-${String(folioNumero).padStart(4,"0")}`};

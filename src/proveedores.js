@@ -1847,6 +1847,7 @@ function helpAboutHtml(){
       <section class="help-panel">
         <h4>Versiones recientes</h4>
         <div class="help-changelog">
+          <div class="help-release"><b>v277</b><span>Administración puede inicializar los folios de activo desde el tablero.</span></div>
           <div class="help-release"><b>v276</b><span>Los vales de activo nuevos usan un consecutivo anual compartido.</span></div>
           <div class="help-release"><b>v275</b><span>El rol Jefe puede consultar los vales propios que ya fueron autorizados.</span></div>
           <div class="help-release"><b>v274</b><span>El tablero de Vales de activo usa los registros confirmados por Firebase al actualizar.</span></div>
