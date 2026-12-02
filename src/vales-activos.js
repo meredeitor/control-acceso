@@ -359,7 +359,8 @@ async function openValeModal(id=""){
   document.getElementById("valeActivoModalTitle").textContent = v ? "Editar vale de activo" : "Nuevo vale de salida";
   const save = modal.querySelector('[data-action="guardarValeActivo"]');
   save.textContent = v ? "Guardar cambios" : "Guardar y generar QR";
-  document.getElementById("valeFolio").readOnly = Boolean(v);
+  document.getElementById("valeFolio").readOnly = true;
+  document.getElementById("valeFolio").placeholder = "Se asigna al guardar";
   const fields = {
     valeFecha:v?.fecha || todayISO(), valeFolio:v ? v.folio || v.id : "", valeDepartamento:v?.departamento,
     valeTipoActivo:v?.tipoActivo, valeMotivo:v?.motivo, valeNombre:v?.nombre,
@@ -443,17 +444,40 @@ function readValeActivoForm(){
   };
 }
 
+const COL_CONSECUTIVOS_VALE_ACTIVO = "vales_activos_consecutivos";
+
+async function inicializarFolioValeActivo(anio){
+  const ref=doc(db,COL_CONSECUTIVOS_VALE_ACTIVO,anio);
+  if((await getDocFromServer(ref)).exists()) return;
+  if(currentUser?.role !== ROLES.ADMIN) throw new Error("Un administrador debe iniciar el consecutivo anual de Vales de activo.");
+  const prefijo=`VA-${anio}-`;
+  const existentes=await getDocsFromServer(query(collection(db,COL_VALES_ACTIVOS),where("folio",">=",prefijo),where("folio","<",prefijo+"\uf8ff")));
+  let ultimoNumero=0;
+  for(const item of existentes.docs){
+    const sufijo=String(item.data().folio || "").slice(prefijo.length);
+    if(/^\d+$/.test(sufijo) && Number.isSafeInteger(Number(sufijo))) ultimoNumero=Math.max(ultimoNumero,Number(sufijo));
+  }
+  await runTransaction(db,async tx=>{
+    if((await tx.get(ref)).exists()) return;
+    tx.set(ref,{ultimoNumero,ultimoValeId:""});
+  });
+}
+
 async function guardarValeActivo(){
   const modal = document.getElementById("valeModal");
   if(modal?.dataset.editId) return guardarEdicionValeActivo(modal);
   if(!requirePerm("crear_vale_activo","Tu rol no puede crear vales.")) return;
   const fields = readValeActivoForm();
   if(!fields) return;
-  const folioRaw = document.getElementById("valeFolio")?.value.trim() || "";
+  const save=modal?.querySelector('[data-action="guardarValeActivo"]');
+  if(!save || save.disabled) return;
+  if(!navigator.onLine) return toast("Sin conexión","Conéctate para asignar el folio y guardar el vale.","warn");
+  const ref=doc(collection(db,COL_VALES_ACTIVOS));
+  const anio=todayISO().slice(0,4);
+  const consecutivo=doc(db,COL_CONSECUTIVOS_VALE_ACTIVO,anio);
   const v = {
     ...fields,
-    id:Date.now().toString(),
-    folio:folioRaw || `VA-${new Date().getFullYear()}-${String(valesActivos.length + 1).padStart(4,"0")}`,
+    id:ref.id,
     planta:"",
     status: ValeStatus.PENDIENTE,
     qrActivo: true,
@@ -464,10 +488,26 @@ async function guardarValeActivo(){
     createdTs: Date.now(),
     updatedTs: Date.now()
   };
-  valesActivos.unshift(v);
-  await saveValesActivos();
-  if(navigator.onLine && currentUser?.role !== ROLES.PENDIENTE){
-    try{ await cloudUpsertValeActivo(v); }catch(e){ console.warn(e); }
+  save.disabled=true;
+  try{
+    if(currentUser?.role===ROLES.ADMIN) await inicializarFolioValeActivo(anio);
+    const registrado=await runTransaction(db,async tx=>{
+      const estado=(await tx.get(consecutivo)).data();
+      if(!estado) throw new Error("Pide a un administrador que genere el primer vale del año para iniciar el consecutivo.");
+      if(!Number.isSafeInteger(estado.ultimoNumero) || estado.ultimoNumero<0 || estado.ultimoNumero>=Number.MAX_SAFE_INTEGER) throw new Error("El consecutivo anual requiere revisión.");
+      const folioNumero=estado.ultimoNumero+1;
+      const nuevo={...v,folioAnio:anio,folioNumero,folio:`VA-${anio}-${String(folioNumero).padStart(4,"0")}`};
+      tx.update(consecutivo,{ultimoNumero:folioNumero,ultimoValeId:ref.id});
+      tx.set(ref,{...nuevo,updatedAt:serverTimestamp(),updatedByUid:v.createdByUid,updatedByEmail:v.createdByEmail});
+      return nuevo;
+    });
+    valesActivos.unshift(registrado);
+    await saveValesActivos();
+  }catch(error){
+    console.warn("No se confirmó la creación del vale de activo",error);
+    return toast("Vale no confirmado",error.message || "Revisa tu conexión y los permisos.","bad",5200);
+  }finally{
+    save.disabled=false;
   }
   toast("Vale generado","Vale guardado y QR generado.","ok",2400);
   closeValeModal();
