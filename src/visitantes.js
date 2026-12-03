@@ -2044,7 +2044,7 @@ ${docsText}• Horario: ${citaFmt}${reminderText}`;
           moduleReturnView = "vales_personal";
           return renderModuleHome();
         }
-        if(!vale || !vale.qrActivo){
+        if(!vale || !vale.qrActivo || vale.status === ValeStatus.PENDIENTE){
           const pendiente = vale && vale.status === ValeStatus.PENDIENTE;
           toast(pendiente ? "Pendiente de autorización" : "QR inválido", pendiente ? "Firebase indica que este vale todavía no ha sido autorizado." : "Vale de personal no encontrado o desactivado.", pendiente ? "warn" : "bad",4200);
           moduleReturnView = "vales_personal";

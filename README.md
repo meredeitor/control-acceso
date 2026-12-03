@@ -2,9 +2,13 @@
 
 Aplicacion PWA para control operativo de accesos, citas, vales, bitacora de guardias, reportes y rondines de seguridad.
 
-Version actual de produccion: `v277`.
+Version actual de produccion: `v278`.
 
 Aplicacion publicada: https://meredeitor.github.io/control-acceso/
+
+## Novedades de v278
+
+- Mis pases pendientes permite consultar el QR sin habilitar el acceso antes de la autorización.
 
 ## Novedades de v277
 
@@ -459,9 +463,9 @@ Esto fuerza a los equipos a descargar la nueva version de la app.
 
 Version actual:
 
-- Aplicacion visible: `v277`
-- Service Worker: `v277`
-- Cache productiva: `caborca-access-control-v277-20261202`
+- Aplicacion visible: `v278`
+- Service Worker: `v278`
+- Cache productiva: `caborca-access-control-v278-20261203`
 
 ## Mantenimiento recomendado
 

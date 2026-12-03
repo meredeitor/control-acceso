@@ -2567,7 +2567,7 @@ async function guardarValePersonal(){
       else toast("Pendiente de autorización","Puedes compartir el QR; podrá utilizarse cuando el vale sea autorizado.","info",3600);
       return await renderValePersonalQR(v.id, { allowCreatedPreview:true });
     }
-    await renderValePersonalQR(v.id);
+    await renderValePersonalQR(v.id,{allowCreatedPreview:true});
   }catch(error){
     console.error(error);
     valesPersonal = valesPersonal.filter(existing => String(existing.id) !== String(v.id));
@@ -2954,12 +2954,11 @@ async function cancelarValePersonal(id){
 
 async function renderValePersonalQR(id, { allowCreatedPreview=false }={}){
   if(!requirePerm("ver_vales_personal","Tu rol no puede ver vales de personal.")) return;
-  if(!await loadFeatureDependencies("qr", "el código QR")) return renderValesPersonal();
-  currentView = "vale_personal_qr";
-  rememberModuleReturn(currentView);
   const v = valesPersonal.find(x => String(x.id) === String(id));
-  if(!v) return renderValesPersonal();
-  if(String(v.fecha || "") > todayISO() && !allowCreatedPreview){
+  if(!v) return toast("Vale no encontrado","Actualiza el tablero e inténtalo de nuevo.","warn",4200);
+  const pendiente = v.status === ValeStatus.PENDIENTE;
+  const pasePendientePropio = pendiente && Boolean(currentUser?.uid && v.createdByUid === currentUser.uid);
+  if(String(v.fecha || "") > todayISO() && !allowCreatedPreview && !pasePendientePropio){
     toast("QR aún no habilitado",`Este vale podrá utilizarse el ${valePassDate(v.fecha)}.`,"warn",4200);
     return renderProximosValesPersonal(false);
   }
@@ -2967,7 +2966,7 @@ async function renderValePersonalQR(id, { allowCreatedPreview=false }={}){
     toast("QR vencido","Este vale de entrada solo podía utilizarse en la fecha indicada.","warn",4200);
     return renderValesPersonal();
   }
-  if(!v.qrActivo && !(allowCreatedPreview && v.status === ValeStatus.PENDIENTE)){
+  if(!v.qrActivo && !pasePendientePropio){
     toast("QR desactivado","Este vale ya está en Regreso o fue cancelado.","warn",3200);
     return renderValesPersonal();
   }
@@ -2989,6 +2988,8 @@ async function renderValePersonalQR(id, { allowCreatedPreview=false }={}){
     `Autoriza: ${v.autorizadorNombre || v.autorizadorEmail || ""}`
   ].join("\n");
 
+  currentView = "vale_personal_qr";
+  rememberModuleReturn(currentView);
   appEl.innerHTML = renderValePermisoPass({
     tipo:esGrupal ? "Vale grupal" : isValePersonalEntrada(v) ? "Entrada autorizada" : isPermisoImss(v) ? "Permiso IMSS" : "Entrada / Salida",
     payload,
@@ -3002,7 +3003,9 @@ async function renderValePersonalQR(id, { allowCreatedPreview=false }={}){
     fecha:valePassDate(v.fecha),
     fechaSub:esEntrada ? (v.tiempoAutorizado || "Entrada posterior a las 8:15 a.m.") : isPermisoImss(v) ? `${v.tiempoAutorizado || ""} · Salida ${formatHoraTs(v.salidaProgramadaTs)}` : (v.tiempoAutorizado || ""),
     autoriza:v.autorizadorNombre || v.autorizadorEmail || "",
-    instrucciones: esEntrada
+    instrucciones: pendiente
+      ? "Pendiente de autorización. Puedes guardar este QR. En caseta solo será válido después de que se autorice el vale."
+      : esEntrada
       ? "Muestra este código QR al llegar. Es válido durante la fecha indicada, incluso si llegas antes de las 8:15 a.m.; el sistema registrará la hora real."
       : isPermisoImss(v)
       ? `Muestra este QR en caseta. La salida se habilita 5 minutos antes de las ${formatHoraTs(v.salidaProgramadaTs)} y permanece vigente hasta las 6:00 p.m. del mismo día.`
@@ -3033,7 +3036,44 @@ async function renderValePersonalQR(id, { allowCreatedPreview=false }={}){
       compartirQrButton.insertAdjacentElement("afterend", solicitarButton);
     }
   }
+  const cuadroQr = appEl.querySelector("#qrcode");
+  if(!cuadroQr) return;
+  const avisoQr = document.createElement("p");
+  avisoQr.setAttribute("role","status");
+  avisoQr.textContent = "Cargando código QR…";
+  cuadroQr.replaceChildren(avisoQr);
+  const accionesQr = [...appEl.querySelectorAll("#btnGuardarValePass, #btnCompartirValePass")];
+  accionesQr.forEach(button => { button.disabled = true; });
+  let listo = false;
+  try{
+    listo = await loadFeatureDependencies("qr", "el código QR");
+  }catch(error){
+    console.warn("No se pudo cargar el QR de personal",error);
+  }
+  if(!cuadroQr.isConnected || currentView !== "vale_personal_qr") return;
+  if(listo){
+    try{
+      cuadroQr.replaceChildren();
+      new window.QRCode(cuadroQr,{text:payload,width:260,height:260,colorDark:"#111827",colorLight:"#ffffff",correctLevel:window.QRCode.CorrectLevel.M});
+    }catch(error){
+      console.warn("No se pudo dibujar el QR de personal",error);
+      listo=false;
+    }
+  }
+  if(!listo){
+    avisoQr.textContent = "No se pudo mostrar el código QR.";
+    cuadroQr.replaceChildren(avisoQr);
+    const reintentar = document.createElement("button");
+    reintentar.type = "button";
+    reintentar.className = "secondary";
+    reintentar.textContent = "Reintentar";
+    reintentar.onclick = () => renderValePersonalQR(id,{allowCreatedPreview});
+    cuadroQr.append(reintentar);
+    return;
+  }
+  accionesQr.forEach(button => { button.disabled = false; });
   setupValePassActions({
+    qrDibujado:true,
     payload,
     folio,
     filename:`PERMISO-PERSONAL-${String(folio)}.png`,

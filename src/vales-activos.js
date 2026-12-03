@@ -842,11 +842,11 @@ function renderValePermisoPass({
   `;
 }
 
-function setupValePassActions({ payload, folio, filename, shareText }){
+function setupValePassActions({ payload, folio, filename, shareText, qrDibujado=false }){
   setTimeout(() => {
     try{
       const box = document.getElementById("qrcode");
-      if(box && window.QRCode){
+      if(!qrDibujado && box && window.QRCode){
         box.innerHTML = "";
         new QRCode(box, {
           text: payload,

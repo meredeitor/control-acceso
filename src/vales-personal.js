@@ -42,6 +42,9 @@ async function renderValesPersonal(refresh=true){
   );
   const { generados, pendientes, fuera, regresoCancelado } = getValeCounts(list);
   const finalizadosKpi = regresoCancelado.filter(v => !v.canceladoTs).length;
+  const pasesPropiosPendientes = valesPersonal.filter(v =>
+    v.status === ValeStatus.PENDIENTE && v.fecha >= todayISO() && visibilidadValePersonalPropioJefe(v) === false
+  );
 
   const col = (title, dotClass, items, stageKey) => `
     <div class="col provider-stage ${valePersonalMobileStatus === stageKey ? "active" : ""}" data-stage="${esc(stageKey)}">
@@ -92,6 +95,9 @@ async function renderValesPersonal(refresh=true){
         </div>
       </div>
 
+      ${pasesPropiosPendientes.length ? `<details class="card"><summary>Mis pases pendientes (${pasesPropiosPendientes.length})</summary>
+        <div class="row">${pasesPropiosPendientes.map(v=>`<button type="button" class="secondary" data-action="verValePersonalQR" data-id="${esc(v.id)}">Ver QR · ${esc(v.folio || v.id)}</button>`).join("")}</div>
+      </details>` : ""}
       ${valesContent}
       <div class="vale-personal-mobile-navigation" aria-label="Navegación de vales de personal">
         ${hasPerm("escanear_qr") ? `<button class="vale-personal-mobile-scan" data-action="scan" data-from="vales_personal" aria-label="Escanear QR"><span aria-hidden="true">▦</span> Escanear QR</button>` : ""}
