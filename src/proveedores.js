@@ -1847,6 +1847,7 @@ function helpAboutHtml(){
       <section class="help-panel">
         <h4>Versiones recientes</h4>
         <div class="help-changelog">
+          <div class="help-release"><b>v279</b><span>Jefe de TI puede autorizar con PIN los vales de personal que le asignen.</span></div>
           <div class="help-release"><b>v278</b><span>Los jefes pueden consultar el QR de sus pases pendientes; para registrar la salida el vale debe estar autorizado.</span></div>
           <div class="help-release"><b>v277</b><span>Administración puede inicializar los folios de activo desde el tablero.</span></div>
           <div class="help-release"><b>v276</b><span>Los vales de activo nuevos usan un consecutivo anual compartido.</span></div>
@@ -5974,7 +5975,8 @@ function renderValePersonalAutorizadorOptions(perfilColaborador=null){
 function canCurrentUserAuthorizeValePersonal(v={}){
   if(!hasPerm("autorizar_vale_personal")) return false;
   if(!canRoleAuthorizeValePersonal(currentUser?.role)) return false;
-  if(currentUser?.role === ROLES.JEFE_DESARROLLO && (v.status !== ValeStatus.PENDIENTE || !esAutorizadorAsignadoValePersonal(v))) return false;
+  if([ROLES.JEFE_DESARROLLO, ROLES.JEFE_TI].includes(currentUser?.role) &&
+    (v.status !== ValeStatus.PENDIENTE || !esAutorizadorAsignadoValePersonal(v))) return false;
   if(esValeDeJefeRestringido(v) && !puedeGestionarValeDeJefeRestringido()) return false;
   return !isValePersonalDelUsuarioActual(v);
 }

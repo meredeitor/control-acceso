@@ -218,7 +218,8 @@ const PERMISOS = {
   "crear_vale_activo",
   "autorizar_vale_activo",
   "ver_vales_personal",
-  "crear_vale_personal"
+  "crear_vale_personal",
+  "autorizar_vale_personal"
 ],
 
 [ROLES.JEFE_COMPRAS]: [

@@ -1,10 +1,14 @@
-﻿# Control de Acceso Unificado
+# Control de Acceso Unificado
 
 Aplicacion PWA para control operativo de accesos, citas, vales, bitacora de guardias, reportes y rondines de seguridad.
 
-Version actual de produccion: `v278`.
+Version actual de produccion: `v279`.
 
 Aplicacion publicada: https://meredeitor.github.io/control-acceso/
+
+## Novedades de v279
+
+- Jefe de TI puede autorizar con PIN los vales de personal que le asignen.
 
 ## Novedades de v278
 
@@ -463,9 +467,9 @@ Esto fuerza a los equipos a descargar la nueva version de la app.
 
 Version actual:
 
-- Aplicacion visible: `v278`
-- Service Worker: `v278`
-- Cache productiva: `caborca-access-control-v278-20261203`
+- Aplicacion visible: `v279`
+- Service Worker: `v279`
+- Cache productiva: `caborca-access-control-v279-20261204`
 
 ## Mantenimiento recomendado
 
