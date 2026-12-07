@@ -874,7 +874,7 @@ function renderModuleHome(){
   if(qSearch){qSearch.value="";qSearch.style.display="none";}
 
   const firstName = esc(String(currentUser?.nombre || currentUser?.name || "").trim().split(/\s+/)[0] || "");
-  const menuIcons = {dashboard_proveedores:"📊",nuevo:"📅",citas_proveedores:"🗂️",dashboard_visitantes:"📈",nuevo_visitante:"➕",citas_visitantes:"📋",vales_personal:"📊",nuevo_vale_personal:"➕",proximos_vales_personal:"📅",vales_activos:"📊",nuevo_vale_activo:"➕",historial_vales_personal:"🕘",historial_vales_activos:"🧭",scan:"▦",bitacora_guardia:"📝",rondinero:"🛡️",historial:"🕘",reportes:"📊",reporte_encuesta_visitantes:"😊",reporte_nominas:"🧾",reporte_cambios:"↻",export_excel:"X",export_pdf:"PDF",mi_cuenta:"🔒",mi_pin:"🔐",roles:"👥",role_permissions:"🔑",personas_visita:"📇",proveedores:"🚚",sesiones_activas:"●",eliminarfinalizados:"🗑️",duplicados_vales_personal:"🧹",depurar_30d:"📆",depurar_base:"⚠️",help_guide:"?",help_about:"ⓘ"};
+  const menuIcons = {dashboard_proveedores:"📊",nuevo:"📅",citas_proveedores:"🗂️",dashboard_visitantes:"📈",nuevo_visitante:"➕",citas_visitantes:"📋",vales_personal:"📊",nuevo_vale_personal:"➕",proximos_vales_personal:"📅",vales_activos:"📊",nuevo_vale_activo:"➕",historial_vales_personal:"🕘",historial_vales_activos:"🧭",scan:"▦",bitacora_guardia:"📝",rondinero:"🛡️",historial:"🕘",reportes:"📊",reporte_encuesta_visitantes:"😊",reporte_nominas:"🧾",reporte_cambios:"↻",export_excel:"X",export_pdf:"PDF",mi_cuenta:"🔒",mi_pin:"🔐",roles:"👥",role_permissions:"🔑",personas_visita:"📇",proveedores:"🚚",sesiones_activas:"💻",resumen_depurar_30d:"📋",eliminarfinalizados:"🗑️",duplicados_vales_personal:"🧹",depurar_30d:"📆",depurar_base:"⚠️",help_guide:"?",help_about:"ⓘ"};
   const link = (key,label,show=true,description="",iconKey=key) => show ? `<button class="access-menu-link" data-sb="${key}"><span class="access-kiosk-icon" aria-hidden="true">${menuIcons[iconKey] || "•"}</span><span class="access-kiosk-label">${label}</span>${description ? `<span class="access-kiosk-description">${description}</span>` : ""}</button>` : "";
   const group = (title,description,icon,iconClass,items) => {
     const links = items.filter(Boolean).join("");
@@ -1847,6 +1847,7 @@ function helpAboutHtml(){
       <section class="help-panel">
         <h4>Versiones recientes</h4>
         <div class="help-changelog">
+          <div class="help-release"><b>v280</b><span>Sesiones activas y Último resumen muestran iconos propios.</span></div>
           <div class="help-release"><b>v279</b><span>Jefe de TI puede autorizar con PIN los vales de personal que le asignen.</span></div>
           <div class="help-release"><b>v278</b><span>Los jefes pueden consultar el QR de sus pases pendientes; para registrar la salida el vale debe estar autorizado.</span></div>
           <div class="help-release"><b>v277</b><span>Administración puede inicializar los folios de activo desde el tablero.</span></div>
