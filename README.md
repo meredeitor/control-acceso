@@ -2,9 +2,13 @@
 
 Aplicacion PWA para control operativo de accesos, citas, vales, bitacora de guardias, reportes y rondines de seguridad.
 
-Version actual de produccion: `v280`.
+Version actual de produccion: `v281`.
 
 Aplicacion publicada: https://meredeitor.github.io/control-acceso/
+
+## Novedades de v281
+
+- Vales de activo agrega el retorno de suajes reparados con fecha estimada opcional y permite a Administración reabrir los que se cerraron al salir.
 
 ## Novedades de v280
 
@@ -471,9 +475,9 @@ Esto fuerza a los equipos a descargar la nueva version de la app.
 
 Version actual:
 
-- Aplicacion visible: `v280`
-- Service Worker: `v280`
-- Cache productiva: `caborca-access-control-v280-20261207`
+- Aplicacion visible: `v281`
+- Service Worker: `v281`
+- Cache productiva: `caborca-access-control-v281-20261207`
 
 ## Mantenimiento recomendado
 

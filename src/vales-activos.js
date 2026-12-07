@@ -111,7 +111,11 @@ function renderValeActivoAction(v, action, label, path){
 }
 
 function valeActivoRetornoLabel(v){
-  if(v.modalidadRetorno === "regresa_con_suajes") return "Regresa con suajes";
+  if(v.modalidadRetorno === "regresa_con_suajes") return "Regresa con suajes (solo caples)";
+  if(v.modalidadRetorno === "suajes_reparados"){
+    const fecha = valePassDate(v.fechaRetorno);
+    return fecha ? `Retorno de suajes reparados · estimado ${fecha}` : "Retorno de suajes reparados";
+  }
   if(v.salidaSinRegreso === true) return "Sin retorno";
   return valePassDate(v.fechaRetorno) || "Sin fecha indicada";
 }
@@ -222,11 +226,12 @@ function abrirDetalleValeActivo(id){
       <div class="row vale-activo-detail-actions">
         ${v.status === ValeStatus.PENDIENTE && canCurrentUserAuthorizeValeActivo(v) ? `<button class="ok" type="button" data-action="autorizarVale" data-id="${esc(v.id)}">Autorizar</button>` : ""}
         ${movement ? `<button class="ok" type="button" data-action="setValeStatus" data-id="${esc(v.id)}" data-status="${esc(movement.status)}">${esc(movement.label)}</button>` : ""}
+        ${renderValeActivoReapertura(v)}
       </div>
     </div>`;
   dialog.addEventListener("close", () => dialog.remove(), { once:true });
   dialog.addEventListener("click", event => {
-    if(event.target.closest('[data-action="autorizarVale"], [data-action="setValeStatus"]')) dialog.close();
+    if(event.target.closest('[data-action="autorizarVale"], [data-action="setValeStatus"], [data-action="reabrirValeSuajes"]')) dialog.close();
   });
   appEl.append(dialog);
   dialog.showModal();
@@ -313,9 +318,10 @@ function renderValeActivoModal(){
                 <option value="">— Selecciona —</option>
                 <option value="sin_retorno">Sin retorno</option>
                 <option value="fecha_definida">Con fecha definida de retorno</option>
-                <option value="regresa_con_suajes">Regresa con suajes</option>
+                <option value="regresa_con_suajes">Regresa con suajes (solo caples)</option>
+                <option value="suajes_reparados">Retorno de suajes reparados</option>
               </select>
-              <div id="valeFechaRetornoCampo" hidden><label for="valeFechaRetorno">Fecha de retorno *</label><input id="valeFechaRetorno" type="date" disabled></div>
+              <div id="valeFechaRetornoCampo" hidden><label id="valeFechaRetornoLabel" for="valeFechaRetorno">Fecha de retorno *</label><input id="valeFechaRetorno" type="date" disabled></div>
             </div>
             <div>
               <label>Autoriza *</label>
@@ -377,6 +383,8 @@ async function openValeModal(id=""){
   }
   const retornoSelect = document.getElementById("valeModalidadRetorno");
   retornoSelect.onchange = syncValeActivoRetornoForm;
+  document.getElementById("valeTipoActivo").onchange = syncValeActivoRetornoForm;
+  document.getElementById("valeMotivo").onchange = syncValeActivoRetornoForm;
   retornoSelect.querySelector('[value="sin_fecha_anterior"]')?.remove();
   if(v && !v.salidaSinRegreso && !v.fechaRetorno) retornoSelect.add(new Option("Sin fecha indicada (vale existente)", "sin_fecha_anterior"));
   retornoSelect.value = v?.modalidadRetorno || (v?.salidaSinRegreso ? "sin_retorno" : v?.fechaRetorno ? "fecha_definida" : v ? "sin_fecha_anterior" : "");
@@ -392,10 +400,25 @@ function closeValeModal(){
   if(modal) modal.style.display = "none";
 }
 
+function esReparacionSuajes(tipo, motivo){
+  return tipo === "Formas, molduras y suajes" && ["Reparación", "Reparacion"].includes(motivo);
+}
+
 function syncValeActivoRetornoForm(){
-  const conFecha = document.getElementById("valeModalidadRetorno").value === "fecha_definida";
+  const retorno = document.getElementById("valeModalidadRetorno");
+  const tipo = document.getElementById("valeTipoActivo").value;
+  const reparacion = esReparacionSuajes(tipo, document.getElementById("valeMotivo").value);
+  for(const [modalidad, permitido] of [["regresa_con_suajes", tipo === "Caple"], ["suajes_reparados", reparacion]]){
+    if(!permitido && retorno.value === modalidad) retorno.value = "";
+    const option = retorno.querySelector(`[value="${modalidad}"]`);
+    option.hidden = option.disabled = !permitido;
+  }
+  const estimada = retorno.value === "suajes_reparados";
+  const conFecha = estimada || retorno.value === "fecha_definida";
   document.getElementById("valeFechaRetornoCampo").hidden = !conFecha;
   document.getElementById("valeFechaRetorno").disabled = !conFecha;
+  document.getElementById("valeFechaRetorno").required = conFecha && !estimada;
+  document.getElementById("valeFechaRetornoLabel").textContent = estimada ? "Fecha estimada de retorno (opcional)" : "Fecha de retorno *";
 }
 
 function readValeActivoForm(){
@@ -409,7 +432,7 @@ function readValeActivoForm(){
   const codigoLote = document.getElementById("valeCodigoLote")?.value.trim() || "";
   const modalidadRetorno = document.getElementById("valeModalidadRetorno")?.value || "";
   const salidaSinRegreso = ["sin_retorno", "regresa_con_suajes"].includes(modalidadRetorno);
-  const fechaRetorno = modalidadRetorno === "fecha_definida" ? document.getElementById("valeFechaRetorno")?.value || "" : "";
+  const fechaRetorno = ["fecha_definida", "suajes_reparados"].includes(modalidadRetorno) ? document.getElementById("valeFechaRetorno")?.value || "" : "";
   const autorizadorSelect = document.getElementById("valeAutorizador");
   const autorizadorOption = autorizadorSelect?.selectedOptions?.[0] || null;
   const autorizadorUid = autorizadorSelect?.value || "";
@@ -423,6 +446,11 @@ function readValeActivoForm(){
   }
   if(!modalidadRetorno || (modalidadRetorno === "fecha_definida" && !fechaRetorno)){
     toast("Retorno requerido","Selecciona el tipo de retorno y captura la fecha si corresponde.","warn");
+    return null;
+  }
+  if((modalidadRetorno === "regresa_con_suajes" && tipoActivo !== "Caple") ||
+    (modalidadRetorno === "suajes_reparados" && !esReparacionSuajes(tipoActivo, motivo))){
+    toast("Retorno incompatible","Selecciona un retorno adecuado al tipo de activo y al motivo.","warn");
     return null;
   }
 
@@ -446,6 +474,54 @@ function readValeActivoForm(){
 }
 
 const COL_CONSECUTIVOS_VALE_ACTIVO = "vales_activos_consecutivos";
+
+function canReabrirValeSuajes(v){
+  return currentUser?.role === ROLES.ADMIN && !!v &&
+    esReparacionSuajes(v.tipoActivo, v.motivo) &&
+    v.status === ValeStatus.REGRESO_CANCELADO &&
+    v.modalidadRetorno === "regresa_con_suajes" && v.salidaSinRegreso === true &&
+    v.qrActivo === false && v.qrDesactivadoMotivo === "SALIDA_SIN_REGRESO" &&
+    !!(v.autorizadoTs && v.salidaTs && v.salidaPorUid) && !v.canceladoTs && !v.regresoTs;
+}
+
+function renderValeActivoReapertura(v){
+  return canReabrirValeSuajes(v) ? `<button type="button" class="secondary" data-action="reabrirValeSuajes" data-id="${esc(v.id)}">Reabrir para registrar regreso</button>` : "";
+}
+
+async function reabrirValeSuajes(id){
+  const v = [...valesActivos, ...historialValesActivosCache].find(row => String(row.id) === String(id));
+  if(!canReabrirValeSuajes(v)) return toast("Acción no disponible","El vale debe estar finalizado por la salida y sin regreso registrado.","warn");
+  if(!confirm(`¿Devolver ${v.folio || v.id} a Fuera para registrar el regreso de los suajes?`)) return;
+  if(!await requireAdminPin("reabrir el vale para registrar el regreso")) return;
+  const ref = doc(db, COL_VALES_ACTIVOS, String(id));
+  try{
+    const patch = await runTransaction(db, async tx => {
+      const actual = (await tx.get(ref)).data();
+      if(!canReabrirValeSuajes(actual) || actual.salidaTs !== v.salidaTs || actual.folio !== v.folio){
+        throw new Error("El vale cambió. Actualiza la vista y vuelve a revisarlo.");
+      }
+      const now = Math.max(Date.now(), Number(actual.updatedTs || 0) + 1);
+      const changes = {
+        status:ValeStatus.FUERA, modalidadRetorno:"suajes_reparados", fechaRetorno:"",
+        salidaSinRegreso:false, qrActivo:true, qrDesactivadoTs:null, qrDesactivadoMotivo:"",
+        reabiertoSuajesTs:now, reabiertoSuajesPorUid:currentUser.uid,
+        reabiertoSuajesPorNombre:currentUser.nombre || currentUser.email || "",
+        updatedTs:now, updatedByUid:currentUser.uid, updatedByEmail:currentUser.email || ""
+      };
+      tx.update(ref, {...changes, updatedAt:serverTimestamp()});
+      return changes;
+    });
+    for(const row of [...valesActivos, ...historialValesActivosCache]){
+      if(String(row.id) === String(id)) Object.assign(row, patch);
+    }
+    await saveValesActivos();
+    toast("Vale reabierto","El QR quedó habilitado para registrar el regreso.","ok");
+    if(currentView === "historial_vales_activos") return renderHistorialValesActivos();
+    return renderValesActivos();
+  }catch(error){
+    return toast("No se pudo reabrir",error.message || "Revisa la conexión y los permisos.","bad");
+  }
+}
 
 async function inicializarFolioValeActivo(anio){
   const ref=doc(db,COL_CONSECUTIVOS_VALE_ACTIVO,anio);

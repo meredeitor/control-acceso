@@ -1847,6 +1847,7 @@ function helpAboutHtml(){
       <section class="help-panel">
         <h4>Versiones recientes</h4>
         <div class="help-changelog">
+          <div class="help-release"><b>v281</b><span>Vales de activo admite el retorno de suajes reparados con fecha estimada opcional y reapertura administrativa.</span></div>
           <div class="help-release"><b>v280</b><span>Sesiones activas y Último resumen muestran iconos propios.</span></div>
           <div class="help-release"><b>v279</b><span>Jefe de TI puede autorizar con PIN los vales de personal que le asignen.</span></div>
           <div class="help-release"><b>v278</b><span>Los jefes pueden consultar el QR de sus pases pendientes; para registrar la salida el vale debe estar autorizado.</span></div>

@@ -476,6 +476,8 @@ function valeActivoHistoryEvents(v={}){
   push(v.editedTs,"Vale editado",v.editedByNombre || "Usuario no registrado");
   push(v.autorizadoTs,"Vale autorizado",[v.autorizadoPorNombre,v.autorizadoPor].filter(Boolean).join(" · ")||"Autorizador no registrado","ok");
   push(v.salidaTs,v.salidaSinRegreso === true ? valeActivoRetornoLabel(v) : "Salida del activo",[v.salidaPorNombre,v.salidaPorEmail].filter(Boolean).join(" · ")||"Guardia no registrado","warn");
+  push(v.reabiertoSuajesTs,"Vale reabierto para retorno de suajes reparados",
+    [v.reabiertoSuajesPorNombre, "Cierre anterior: Regresa con suajes"].filter(Boolean).join(" · "),"warn");
   push(v.regresoTs,"Regreso del activo",[v.regresoPorNombre,v.regresoPorEmail].filter(Boolean).join(" · ")||"Guardia no registrado","ok");
   push(v.canceladoTs,"Vale cancelado",v.canceladoPorNombre||v.canceladoPor||"Usuario no registrado","bad");
   return events.sort((a,b)=>a.ts-b.ts);
@@ -487,6 +489,7 @@ function renderValeActivoHistoryCard(v){
     <div class="vale-history-card-head"><div><h3>${esc(v.nombre||v.descripcion||"Activo")}</h3><small>${esc(v.folio||v.id||"-")} · ${esc(v.departamento||"-")} · ${esc(v.tipoActivo||"Activo")}</small></div><span class="pill"><span class="dot ${valeStatusDot(v.status)}"></span>${esc(valeStatusLabel(v.status))}</span></div>
     <div class="meta" style="margin-top:10px;"><span class="pill">Fecha: ${esc(valePassDate(v.fecha))}</span>${v.noSerie?`<span class="pill">Serie: ${esc(v.noSerie)}</span>`:""}${v.autorizadorNombre?`<span class="pill">Autoriza: ${esc(v.autorizadorNombre)}</span>`:""}</div>
     <div class="vale-timeline">${events.length?events.map(ev=>`<div class="vale-timeline-item ${ev.tone?`is-${ev.tone}`:""}"><div class="vale-timeline-title">${esc(ev.title)}</div><div class="vale-timeline-meta">${esc(valeHistoryDateTime(ev.ts))}${ev.detail?` · ${esc(ev.detail)}`:""}</div></div>`).join(""):`<div class="vale-timeline-meta">Sin eventos registrados.</div>`}</div>
+    ${renderValeActivoReapertura(v)}
   </article>`;
 }
 
