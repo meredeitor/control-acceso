@@ -1,4 +1,5 @@
 import { initializeApp } from "./vendor/firebase-12.11.0/firebase-app.js";
+import { emitirValePersonal } from "./assets/vale-personal-folio.js";
 import { getAuth, signInAnonymously, signInWithEmailAndPassword, signOut } from "./vendor/firebase-12.11.0/firebase-auth.js";
 import {
   collection,
@@ -369,13 +370,10 @@ export async function crearSolicitudValeActivo(data){
   return payload;
 }
 
-export async function crearSolicitudValePersonal(data){
+export async function crearSolicitudValePersonal(data, id){
   const user = await ensureKioskoAuth();
-  const id = `KVP-${Date.now()}`;
-  const ref = doc(db, "vales_personal", id);
   const payload = {
     id,
-    folio: data.folio || id,
     ...data,
     status: "pendiente_autorizacion",
     qrActivo: false,
@@ -383,10 +381,7 @@ export async function crearSolicitudValePersonal(data){
     createdByEmail: user.isAnonymous ? "kiosko_anonimo" : (user.email || ""),
     createdBySource: data.createdBySource || "kiosko_vales_personal",
     createdTs: Date.now(),
-    updatedTs: Date.now(),
-    createdAt: serverTimestamp(),
-    updatedAt: serverTimestamp()
+    updatedTs: Date.now()
   };
-  await setDoc(ref, payload);
-  return payload;
+  return emitirValePersonal(db, payload);
 }

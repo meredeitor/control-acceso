@@ -322,8 +322,9 @@
         <div><label>Codigo / Lote</label><input id="aCodigoLote"></div>
         <div><label for="aModalidadRetorno">Retorno *</label><select id="aModalidadRetorno" required>
           <option value="">Seleccione...</option><option value="sin_retorno">Sin retorno</option>
-          <option value="fecha_definida">Con fecha definida de retorno</option><option value="regresa_con_suajes">Regresa con suajes</option>
-        </select><div id="aFechaRetornoCampo" hidden><label for="aFechaRetorno">Fecha de retorno *</label><input id="aFechaRetorno" type="date" disabled></div></div>
+          <option value="fecha_definida">Con fecha definida de retorno</option><option value="regresa_con_suajes">Regresa con suajes (solo caples)</option>
+          <option value="suajes_reparados">Retorno de suajes reparados</option>
+        </select><div id="aFechaRetornoCampo" hidden><label id="aFechaRetornoLabel" for="aFechaRetorno">Fecha de retorno *</label><input id="aFechaRetorno" type="date" disabled></div></div>
         <div>
           <label>Autoriza *</label>
           <select id="aAutorizador" required>
@@ -699,19 +700,36 @@
     document.getElementById("btnWhatsApp").addEventListener("click", enviarPorWhatsApp);
 
     function retornoActivoLabel(vale){
-      if(vale.modalidadRetorno === "regresa_con_suajes") return "Regresa con suajes";
+      if(vale.modalidadRetorno === "regresa_con_suajes") return "Regresa con suajes (solo caples)";
+      if(vale.modalidadRetorno === "suajes_reparados"){
+        const fecha = fmtDate(vale.fechaRetorno);
+        return fecha ? `Retorno de suajes reparados · estimado ${fecha}` : "Retorno de suajes reparados";
+      }
       if(vale.salidaSinRegreso === true) return "Sin retorno";
       return fmtDate(vale.fechaRetorno) || "Sin fecha indicada";
     }
 
     function syncRetornoActivo(){
-      const conFecha = value("aModalidadRetorno") === "fecha_definida";
+      const retorno = document.getElementById("aModalidadRetorno");
+      const tipo = value("aTipoActivo");
+      const reparacion = tipo === "Formas, molduras y suajes" && value("aMotivo") === "Reparacion";
+      for(const [modalidad, permitido] of [["regresa_con_suajes", tipo === "Caple"], ["suajes_reparados", reparacion]]){
+        if(!permitido && retorno.value === modalidad) retorno.value = "";
+        const option = retorno.querySelector(`[value="${modalidad}"]`);
+        option.hidden = option.disabled = !permitido;
+      }
+      const estimada = retorno.value === "suajes_reparados";
+      const conFecha = estimada || retorno.value === "fecha_definida";
       const fecha = document.getElementById("aFechaRetorno");
       document.getElementById("aFechaRetornoCampo").hidden = !conFecha;
       fecha.disabled = !conFecha;
-      fecha.required = conFecha;
+      fecha.required = conFecha && !estimada;
+      document.getElementById("aFechaRetornoLabel").textContent = estimada ? "Fecha estimada de retorno (opcional)" : "Fecha de retorno *";
     }
-    document.getElementById("aModalidadRetorno").addEventListener("change", syncRetornoActivo);
+    for(const id of ["aModalidadRetorno", "aTipoActivo", "aMotivo"]){
+      document.getElementById(id).addEventListener("change", syncRetornoActivo);
+    }
+    syncRetornoActivo();
 
     formActivo.addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -725,7 +743,12 @@
           toast("Selecciona quien autoriza el vale.", "bad");
           return;
         }
+        syncRetornoActivo();
         const modalidadRetorno = value("aModalidadRetorno");
+        if(!modalidadRetorno){
+          toast("Selecciona un retorno adecuado al tipo de activo y al motivo.", "bad");
+          return;
+        }
         const vale = await crearSolicitudValeActivo({
           folio: `KVA-${Date.now()}`,
           fecha: value("aFecha"),
@@ -738,7 +761,7 @@
           noSerie: value("aNoSerie"),
           codigoLote: value("aCodigoLote"),
           modalidadRetorno,
-          fechaRetorno: modalidadRetorno === "fecha_definida" ? value("aFechaRetorno") : "",
+          fechaRetorno: ["fecha_definida", "suajes_reparados"].includes(modalidadRetorno) ? value("aFechaRetorno") : "",
           salidaSinRegreso: ["sin_retorno", "regresa_con_suajes"].includes(modalidadRetorno),
           autorizadorUid,
           autorizadorEmail: autorizadorOption?.dataset?.email || "",
@@ -760,6 +783,7 @@
       }
     });
 
+    let personalDraftId;
     formPersonal.addEventListener("submit", async (e) => {
       e.preventDefault();
       const btn = document.getElementById("btnPersonal");
@@ -772,8 +796,8 @@
           toast("Selecciona quien autoriza el vale.", "bad");
           return;
         }
+        personalDraftId ||= globalThis.crypto?.randomUUID?.() || `KVP-${Date.now()}-${Math.random().toString(36).slice(2)}`;
         const vale = await crearSolicitudValePersonal({
-          folio: `KVP-${Date.now()}`,
           fecha: value("pFecha"),
           nombreColaborador: value("pNombreColaborador"),
           nomina: value("pNomina"),
@@ -787,7 +811,8 @@
           autorizadorRole: autorizadorOption?.dataset?.role || "",
           autorizadorTelefono: autorizadorOption?.dataset?.telefono || "",
           createdBySource: "kiosko_vales_personal"
-        });
+        }, personalDraftId);
+        personalDraftId = null;
         await renderSolicitud("VALE_PERSONAL", vale);
         formPersonal.reset();
         syncTiempoPersonalPorTipo();

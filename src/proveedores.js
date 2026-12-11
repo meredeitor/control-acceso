@@ -874,7 +874,7 @@ function renderModuleHome(){
   if(qSearch){qSearch.value="";qSearch.style.display="none";}
 
   const firstName = esc(String(currentUser?.nombre || currentUser?.name || "").trim().split(/\s+/)[0] || "");
-  const menuIcons = {dashboard_proveedores:"📊",nuevo:"📅",citas_proveedores:"🗂️",dashboard_visitantes:"📈",nuevo_visitante:"➕",citas_visitantes:"📋",vales_personal:"📊",nuevo_vale_personal:"➕",proximos_vales_personal:"📅",vales_activos:"📊",nuevo_vale_activo:"➕",historial_vales_personal:"🕘",historial_vales_activos:"🧭",scan:"▦",bitacora_guardia:"📝",rondinero:"🛡️",historial:"🕘",reportes:"📊",reporte_encuesta_visitantes:"😊",reporte_nominas:"🧾",reporte_cambios:"↻",export_excel:"X",export_pdf:"PDF",mi_cuenta:"🔒",mi_pin:"🔐",roles:"👥",role_permissions:"🔑",personas_visita:"📇",proveedores:"🚚",sesiones_activas:"●",eliminarfinalizados:"🗑️",duplicados_vales_personal:"🧹",depurar_30d:"📆",depurar_base:"⚠️",help_guide:"?",help_about:"ⓘ"};
+  const menuIcons = {dashboard_proveedores:"📊",nuevo:"📅",citas_proveedores:"🗂️",dashboard_visitantes:"📈",nuevo_visitante:"➕",citas_visitantes:"📋",vales_personal:"📊",nuevo_vale_personal:"➕",proximos_vales_personal:"📅",vales_activos:"📊",nuevo_vale_activo:"➕",historial_vales_personal:"🕘",historial_vales_activos:"🧭",scan:"▦",bitacora_guardia:"📝",rondinero:"🛡️",historial:"🕘",reportes:"📊",reporte_encuesta_visitantes:"😊",reporte_nominas:"🧾",reporte_cambios:"↻",export_excel:"X",export_pdf:"PDF",mi_cuenta:"🔒",mi_pin:"🔐",roles:"👥",role_permissions:"🔑",personas_visita:"📇",proveedores:"🚚",sesiones_activas:"💻",resumen_depurar_30d:"📋",eliminarfinalizados:"🗑️",duplicados_vales_personal:"🧹",depurar_30d:"📆",depurar_base:"⚠️",help_guide:"?",help_about:"ⓘ"};
   const link = (key,label,show=true,description="",iconKey=key) => show ? `<button class="access-menu-link" data-sb="${key}"><span class="access-kiosk-icon" aria-hidden="true">${menuIcons[iconKey] || "•"}</span><span class="access-kiosk-label">${label}</span>${description ? `<span class="access-kiosk-description">${description}</span>` : ""}</button>` : "";
   const group = (title,description,icon,iconClass,items) => {
     const links = items.filter(Boolean).join("");
@@ -1847,6 +1847,9 @@ function helpAboutHtml(){
       <section class="help-panel">
         <h4>Versiones recientes</h4>
         <div class="help-changelog">
+          <div class="help-release"><b>v282</b><span>Vales de personal e IMSS con folios semanales únicos reservados en Firestore.</span></div>
+          <div class="help-release"><b>v281</b><span>Vales de activo admite el retorno de suajes reparados con fecha estimada opcional y reapertura administrativa.</span></div>
+          <div class="help-release"><b>v280</b><span>Sesiones activas y Último resumen muestran iconos propios.</span></div>
           <div class="help-release"><b>v279</b><span>Jefe de TI puede autorizar con PIN los vales de personal que le asignen.</span></div>
           <div class="help-release"><b>v278</b><span>Los jefes pueden consultar el QR de sus pases pendientes; para registrar la salida el vale debe estar autorizado.</span></div>
           <div class="help-release"><b>v277</b><span>Administración puede inicializar los folios de activo desde el tablero.</span></div>
@@ -3042,7 +3045,7 @@ function fmt(ts){
       return { vale:null, confirmedRead, error:lastError };
     }
 
-    async function cloudFetchValesPersonalByNomina(nomina){
+    async function cloudFetchValesPersonalByNomina(nomina, desdeServidor=false){
       const nominaKey = String(nomina || "").trim();
       const qIndividual = query(
         collection(db, COL_VALES_PERSONAL),
@@ -3054,7 +3057,8 @@ function fmt(ts){
         where("nominasIntegrantes", "array-contains", nominaKey),
         limit(20)
       );
-      const [individualSnap, grupalSnap] = await Promise.all([getDocs(qIndividual), getDocs(qGrupal)]);
+      const leer = desdeServidor ? getDocsFromServer : getDocs;
+      const [individualSnap, grupalSnap] = await Promise.all([leer(qIndividual), leer(qGrupal)]);
       const map = new Map();
       individualSnap.forEach(d => map.set(d.id, { id:d.id, ...d.data() }));
       grupalSnap.forEach(d => map.set(d.id, { id:d.id, ...d.data() }));
@@ -3894,7 +3898,8 @@ function valePersonalDuplicateSignature(v={}){
 }
 
 function valePersonalActivoParaDuplicado(v={}){
-  return [ValeStatus.PENDIENTE, ValeStatus.GENERADO, ValeStatus.FUERA].includes(v.status);
+  return !v.canceladoTs && !v.finalizadoTs && !v.regresoTs &&
+    [ValeStatus.PENDIENTE, ValeStatus.GENERADO, ValeStatus.FUERA].includes(v.status);
 }
 
 function encontrarValePersonalActivoEquivalente(list=[], candidate={}){
