@@ -1,4 +1,4 @@
-const CACHE_NAME = "caborca-access-control-v282-20261211";
+const CACHE_NAME = "caborca-access-control-v282-20261211-r2";
 const SW_VERSION = "v282";
 const NAVIGATION_TIMEOUT_MS = 8000;
 
