@@ -51,6 +51,7 @@ jobs:
           "$apksigner" verify --verbose --print-certs "$apk"
           unzip -p "$apk" assets/public/version.json
           test "$(unzip -p "$apk" assets/public/version.json | jq -r .version)" = "$version"
+          unzip -p "$apk" assets/public/assets/vale-personal-folio.js | grep 'emitirValePersonal'
           aapt="$(dirname "$apksigner")/aapt"
           "$aapt" dump badging "$apk" > "$RUNNER_TEMP/apk-badging.txt"
           grep -F "package: name='com.caborca.accesscontrol' versionCode='${version#v}' versionName='$version'" "$RUNNER_TEMP/apk-badging.txt"
