@@ -444,6 +444,7 @@ async function saveRolePermsConfig(role, perms){
   "Aduana Exótico",
   "Aduana Peleteria",
   "Avíos", 
+  "Recepción de Herramentales",
   "Otros"
 ];
 
@@ -453,6 +454,7 @@ async function saveRolePermsConfig(role, perms){
 const AREA_CAPACITY = {
   "Aduana Peleteria": 1,
   "Avíos": 1,
+  "Recepción de Herramentales": 1,
   "Otros": 1
 };
 function capArea(area){
@@ -1847,6 +1849,7 @@ function helpAboutHtml(){
       <section class="help-panel">
         <h4>Versiones recientes</h4>
         <div class="help-changelog">
+          <div class="help-release"><b>v283</b><span>Recepción de Herramentales disponible en Proveedores y el kiosco, con una cita por horario.</span></div>
           <div class="help-release"><b>v282</b><span>Vales de personal e IMSS con folios semanales únicos reservados en Firestore.</span></div>
           <div class="help-release"><b>v281</b><span>Vales de activo admite el retorno de suajes reparados con fecha estimada opcional y reapertura administrativa.</span></div>
           <div class="help-release"><b>v280</b><span>Sesiones activas y Último resumen muestran iconos propios.</span></div>

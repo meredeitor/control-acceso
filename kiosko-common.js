@@ -32,6 +32,7 @@ export const AREAS = [
   "Aduana Exótico",
   "Aduana Peleteria",
   "Avíos",
+  "Recepción de Herramentales",
   "Otros"
 ];
 
@@ -110,7 +111,8 @@ export const PERSONAS = [
 
 export const AREA_CAPACITY = {
   "Avíos": 2,
-  "Aduana Peleteria": 2
+  "Aduana Peleteria": 2,
+  "Recepción de Herramentales": 1
 };
 
 export const SLOT_MINUTES = 30;

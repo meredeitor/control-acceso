@@ -1024,11 +1024,7 @@ async function renderNuevo(tipoCita = "proveedor"){
           <label>Área *</label>
           <select id="area">
             <option value="">— Selecciona —</option>
-            <option>Aduana piel</option>
-            <option>Aduana Exótico</option>
-            <option>Aduana Peleteria</option>
-            <option>Avíos</option>
-            <option>Otros</option>
+            ${AREAS.map(area => `<option value="${esc(area)}">${esc(area)}</option>`).join("")}
           </select>
         </div>
 
