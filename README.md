@@ -481,7 +481,7 @@ Version actual:
 
 - Aplicacion visible: `v282`
 - Service Worker: `v282`
-- Cache productiva: `caborca-access-control-v282-20261211`
+- Cache productiva: `caborca-access-control-v282-20261211-r2`
 
 ## Mantenimiento recomendado
 
