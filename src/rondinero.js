@@ -2449,7 +2449,6 @@ function createValePersonalFromModal(){
   }
   return {
     id,
-    folio: `${esPermisoImss ? "IMSS" : "VP"}-${new Date().getFullYear()}-${String(valesPersonal.length + 1).padStart(4,"0")}`,
     fecha,
     nombreColaborador,
     nomina,
@@ -2523,45 +2522,67 @@ async function guardarValePersonal(){
   if(!hasPerm("crear_vale_personal") && !hasPerm("crear_permiso_imss")) return toast("No permitido","Tu rol no puede crear este permiso.","warn");
   const v = createValePersonalFromModal();
   if(!v) return;
+  const preview = esValePersonalGrupal(v) && esPreviewValeGrupalLocal();
+  if(!navigator.onLine && !preview){
+    return toast("Sin conexión","Conéctate para que Firebase reserve el folio. El formulario sigue abierto.","warn",5200);
+  }
   // El diálogo depende del permiso del rol y nunca permite autoautorizarse.
   const ofreceAutorizacionInmediata = !isPermisoImss(v) && canCurrentUserAuthorizeValePersonal(v);
   if(ofreceAutorizacionInmediata) v.qrActivo = false;
-  let existingDuplicate = esValePersonalGrupal(v)
-    ? valesPersonal.find(existing => valePersonalActivoParaDuplicado(existing) && v.integrantes.some(item => valePersonalIncluyeNomina(existing, item.nomina))) || null
-    : encontrarValePersonalActivoEquivalente(valesPersonal, v);
-  if(!existingDuplicate && navigator.onLine){
+  const buscarDuplicado = list => esValePersonalGrupal(v)
+    ? list.find(existing => existing.id !== v.id && existing.fecha === v.fecha &&
+        valePersonalActivoParaDuplicado(existing) && v.integrantes.some(item => valePersonalIncluyeNomina(existing, item.nomina))) || null
+    : encontrarValePersonalActivoEquivalente(list, v);
+  let existingDuplicate = preview ? buscarDuplicado(valesPersonal) : null;
+  if(!preview){
+    try{
+      const local = buscarDuplicado(valesPersonal);
+      if(local){
+        const snap = await getDocFromServer(doc(db, COL_VALES_PERSONAL, String(local.id)));
+        if(snap.exists()){
+          const confirmado = { id:snap.id, ...snap.data() };
+          valesPersonal = mergeById(valesPersonal, [confirmado]);
+          saveValesPersonalLocal();
+          existingDuplicate = buscarDuplicado([confirmado]);
+        }
+      }
+    }catch(error){
+      console.warn("No se pudo verificar la coincidencia local:", error);
+    }
+  }
+  if(!preview && !existingDuplicate){
     try{
       const nominasConsulta = esValePersonalGrupal(v) ? v.nominasIntegrantes : [v.nomina];
-      const cloudLists = await Promise.all(nominasConsulta.map(value => cloudFetchValesPersonalByNomina(value)));
+      const cloudLists = await Promise.all(nominasConsulta.map(value => cloudFetchValesPersonalByNomina(value, true)));
       const cloudByNomina = mergeById([], cloudLists.flat());
-      existingDuplicate = esValePersonalGrupal(v)
-        ? cloudByNomina.find(existing => valePersonalActivoParaDuplicado(existing) && v.integrantes.some(item => valePersonalIncluyeNomina(existing, item.nomina))) || null
-        : encontrarValePersonalActivoEquivalente(cloudByNomina, v);
+      existingDuplicate = buscarDuplicado(cloudByNomina);
       if(existingDuplicate){
         valesPersonal = mergeById(valesPersonal, cloudByNomina);
         saveValesPersonalLocal();
       }
     }catch(error){
       console.warn("No se pudo verificar duplicados en Firebase:", error);
-      toast("Verificación parcial","Firebase no respondió; se revisaron únicamente los vales disponibles en este dispositivo.","warn",4200);
+      toast("Verificación parcial","No se pudo confirmar si hay otro vale equivalente en Firebase.","warn",4200);
     }
   }
   if(existingDuplicate){
-    toast("Vale ya existente",`Ya existe el vale activo ${existingDuplicate.folio || existingDuplicate.id} con los mismos datos. Se abrirá el registro existente.`,"warn",5200);
+    toast("Vale ya existente",`Folio ${existingDuplicate.folio || existingDuplicate.id} · fecha ${valePassDate(existingDuplicate.fecha)} · estado ${valeStatusLabel(existingDuplicate.status)}. Se abrirá el registro existente.`,"warn",6200);
     closeValePersonalModal();
     return await renderValePersonalQR(existingDuplicate.id);
   }
+  if(guardandoValePersonal) return;
   const saveButton = document.querySelector('[data-action="guardarValePersonal"]');
   guardandoValePersonal = true;
   if(saveButton){ saveButton.disabled=true; saveButton.textContent="Guardando..."; }
   try{
-    if(!valesPersonal.some(existing => String(existing.id) === String(v.id))) valesPersonal.unshift(v);
+    if(preview) v.folio = v.id;
+    else Object.assign(v, await emitirValePersonal(db, v));
+    valesPersonal = mergeById(valesPersonal, [v]);
     await saveValesPersonal();
-    if(navigator.onLine && currentUser?.role !== ROLES.PENDIENTE && !(esValePersonalGrupal(v) && esPreviewValeGrupalLocal())) await cloudUpsertValePersonal(v);
-    if(esValePersonalGrupal(v) && esPreviewValeGrupalLocal()) toast("Prueba local","El vale grupal se guardó únicamente en este dispositivo; Firebase no fue modificado.","info",5200);
+    if(preview) toast("Prueba local","El vale grupal se guardó únicamente en este dispositivo; Firebase no fue modificado.","info",5200);
     toast(isPermisoImss(v) ? "Permiso IMSS generado" : "Vale generado", isPermisoImss(v) ? "El QR respetará el horario programado." : ofreceAutorizacionInmediata ? "Vale guardado. El QR se activará al autorizarlo." : "Vale de personal guardado y QR generado.","ok",2400);
     closeValePersonalModal();
-    if(ofreceAutorizacionInmediata){
+    if(ofreceAutorizacionInmediata && v.status === ValeStatus.PENDIENTE){
       const autorizarAhora = await solicitarAutorizacionInmediataVale(v);
       if(autorizarAhora) await autorizarValePersonal(v.id, { renderAfter:false, freshPin:true });
       else toast("Pendiente de autorización","Puedes compartir el QR; podrá utilizarse cuando el vale sea autorizado.","info",3600);

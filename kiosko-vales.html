@@ -783,6 +783,7 @@
       }
     });
 
+    let personalDraftId;
     formPersonal.addEventListener("submit", async (e) => {
       e.preventDefault();
       const btn = document.getElementById("btnPersonal");
@@ -795,8 +796,8 @@
           toast("Selecciona quien autoriza el vale.", "bad");
           return;
         }
+        personalDraftId ||= globalThis.crypto?.randomUUID?.() || `KVP-${Date.now()}-${Math.random().toString(36).slice(2)}`;
         const vale = await crearSolicitudValePersonal({
-          folio: `KVP-${Date.now()}`,
           fecha: value("pFecha"),
           nombreColaborador: value("pNombreColaborador"),
           nomina: value("pNomina"),
@@ -810,7 +811,8 @@
           autorizadorRole: autorizadorOption?.dataset?.role || "",
           autorizadorTelefono: autorizadorOption?.dataset?.telefono || "",
           createdBySource: "kiosko_vales_personal"
-        });
+        }, personalDraftId);
+        personalDraftId = null;
         await renderSolicitud("VALE_PERSONAL", vale);
         formPersonal.reset();
         syncTiempoPersonalPorTipo();

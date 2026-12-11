@@ -1847,6 +1847,7 @@ function helpAboutHtml(){
       <section class="help-panel">
         <h4>Versiones recientes</h4>
         <div class="help-changelog">
+          <div class="help-release"><b>v282</b><span>Vales de personal e IMSS con folios semanales únicos reservados en Firestore.</span></div>
           <div class="help-release"><b>v281</b><span>Vales de activo admite el retorno de suajes reparados con fecha estimada opcional y reapertura administrativa.</span></div>
           <div class="help-release"><b>v280</b><span>Sesiones activas y Último resumen muestran iconos propios.</span></div>
           <div class="help-release"><b>v279</b><span>Jefe de TI puede autorizar con PIN los vales de personal que le asignen.</span></div>
@@ -3044,7 +3045,7 @@ function fmt(ts){
       return { vale:null, confirmedRead, error:lastError };
     }
 
-    async function cloudFetchValesPersonalByNomina(nomina){
+    async function cloudFetchValesPersonalByNomina(nomina, desdeServidor=false){
       const nominaKey = String(nomina || "").trim();
       const qIndividual = query(
         collection(db, COL_VALES_PERSONAL),
@@ -3056,7 +3057,8 @@ function fmt(ts){
         where("nominasIntegrantes", "array-contains", nominaKey),
         limit(20)
       );
-      const [individualSnap, grupalSnap] = await Promise.all([getDocs(qIndividual), getDocs(qGrupal)]);
+      const leer = desdeServidor ? getDocsFromServer : getDocs;
+      const [individualSnap, grupalSnap] = await Promise.all([leer(qIndividual), leer(qGrupal)]);
       const map = new Map();
       individualSnap.forEach(d => map.set(d.id, { id:d.id, ...d.data() }));
       grupalSnap.forEach(d => map.set(d.id, { id:d.id, ...d.data() }));
@@ -3896,7 +3898,8 @@ function valePersonalDuplicateSignature(v={}){
 }
 
 function valePersonalActivoParaDuplicado(v={}){
-  return [ValeStatus.PENDIENTE, ValeStatus.GENERADO, ValeStatus.FUERA].includes(v.status);
+  return !v.canceladoTs && !v.finalizadoTs && !v.regresoTs &&
+    [ValeStatus.PENDIENTE, ValeStatus.GENERADO, ValeStatus.FUERA].includes(v.status);
 }
 
 function encontrarValePersonalActivoEquivalente(list=[], candidate={}){

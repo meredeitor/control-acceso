@@ -2,6 +2,7 @@
   // Firebase (CDN modular)
   // =========================
   import { initializeApp, deleteApp } from "./vendor/firebase-12.11.0/firebase-app.js";
+  import { emitirValePersonal } from "./assets/vale-personal-folio.js";
 
   import {
     getAuth,
