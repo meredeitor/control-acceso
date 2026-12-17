@@ -892,6 +892,8 @@ function renderModuleHome(){
       link("nuevo_vale_personal",hasPerm("crear_permiso_imss") && !hasPerm("crear_vale_personal") ? "Nuevo permiso IMSS" : "Nuevo vale",hasPerm("crear_vale_personal") || hasPerm("crear_permiso_imss"),"Generar un nuevo permiso de personal"),
       link("proximos_vales_personal","Próximos vales",hasPerm("ver_vales_personal"),"Permisos programados para fechas posteriores"),
       link("historial_vales_personal","Historial",hasPerm("ver_historial_vales_personal") && [ROLES.ADMIN,ROLES.GUARDIA].includes(currentUser?.role),"Recorrido completo de vales de personal")]),
+    group("Permisos internos","Disponibilidad por turno","👤","vales",[
+      link("permisos_internos","Dashboard",puedeVerPermisosInternos(),"Baño y Servicio Médico","vales_personal")]),
     group("Vales de Activo","Control de salida y regreso de activos","📦","provider",[
       link("vales_activos","Dashboard",hasPerm("ver_vales_activos"),"Operación de activos"),
       link("nuevo_vale_activo","Nuevo vale",hasPerm("crear_vale_activo"),"Generar un nuevo vale de activo"),
@@ -1849,6 +1851,7 @@ function helpAboutHtml(){
       <section class="help-panel">
         <h4>Versiones recientes</h4>
         <div class="help-changelog">
+          <div class="help-release"><b>v284</b><span>Kanban y escaneo de gafetes para permisos internos de Baño y Servicio Médico.</span></div>
           <div class="help-release"><b>v283</b><span>Recepción de Herramentales disponible en Proveedores y el kiosco, con una cita por horario.</span></div>
           <div class="help-release"><b>v282</b><span>Vales de personal e IMSS con folios semanales únicos reservados en Firestore.</span></div>
           <div class="help-release"><b>v281</b><span>Vales de activo admite el retorno de suajes reparados con fecha estimada opcional y reapertura administrativa.</span></div>
@@ -2305,6 +2308,10 @@ if(!sb) return;
   await openValeModal();
   return;
 }
+  if(key === 'permisos_internos'){
+    sbClose();
+    return renderPermisosInternos();
+  }
   if(key === 'vales_personal'){
   setActiveSb('vales_personal');
   sbClose();

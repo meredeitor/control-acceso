@@ -1815,7 +1815,8 @@ ${docsText}• Horario: ${citaFmt}${reminderText}`;
     function cleanup(){ stopScanner(); }
 
     async function renderScanner(fromView = ""){
-      if(!requirePerm("escanear_qr","Solo GUARDIA o ADMIN pueden escanear QR.")) return;
+      const interno = fromView === "permisos_internos";
+      if(interno ? !puedeVerPermisosInternos() : !requirePerm("escanear_qr","Solo GUARDIA o ADMIN pueden escanear QR.")) return;
       if(!await loadFeatureDependencies("camera", "el escáner de cámara")) return renderHome();
       rememberModuleReturn(fromView || currentView);
       currentView = "scanner";
@@ -1824,10 +1825,10 @@ ${docsText}• Horario: ${citaFmt}${reminderText}`;
       appEl.innerHTML = `
         <div class="card">
           <h2 style="margin:0 0 6px;">Escáner de accesos</h2>
-          <p style="margin:0 0 10px;color:var(--muted);font-size:12px;">Escanea códigos de proveedores, visitantes y vales, o el QR NOMINA:número del gafete para localizar un permiso de personal vigente.</p>
+          <p style="margin:0 0 10px;color:var(--muted);font-size:12px;">${interno ? "Escanea el QR del gafete del colaborador." : "Escanea códigos de proveedores, visitantes y vales, o el QR NOMINA:número del gafete para localizar un permiso de personal vigente."}</p>
           <div id="reader"></div>
           <div class="divider"></div>
-          <div class="row"><button class="secondary" data-action="home">Cancelar</button></div>
+          <div class="row"><button class="secondary" data-action="${interno ? "permisosInternos" : "home"}">Cancelar</button></div>
         </div>
       `;
 
@@ -1851,6 +1852,7 @@ ${docsText}• Horario: ${citaFmt}${reminderText}`;
           if(scanHandled) return;
           scanHandled = true;
           stopScanner();
+          if(interno) return abrirPermisoInternoDesdeGafete(decodedText);
           await abrirFichaDesdeQR(String(decodedText).trim());
         },
         () => {}
@@ -3545,6 +3547,9 @@ function renderProveedores(lista){
         case "refrescarProximosValesPersonal": await renderProximosValesPersonal(true); break;
         case "filtrarHistorialValesPersonal": await renderHistorialValesPersonal(false); break;
         case "refrescarHistorialValesPersonal": await renderHistorialValesPersonal(true); break;
+        case "permisosInternos": await renderPermisosInternos(); break;
+        case "escanearPermisoInterno": await renderScanner("permisos_internos"); break;
+        case "confirmarPermisoInterno": await confirmarPermisoInterno(el); break;
         case "corregirRegresoValePersonal": await abrirCorreccionRegresoValePersonal(id); break;
         case "filtrarHistorialValesActivos": await renderHistorialValesActivos(false); break;
         case "refrescarHistorialValesActivos": await renderHistorialValesActivos(true); break;

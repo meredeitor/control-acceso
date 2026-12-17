@@ -12,6 +12,7 @@ const sourceFiles = [
   "devoluciones-exotico.js",
   "rondinero.js",
   "vales-personal.js",
+  "permisos-internos.js",
   "reportes.js",
   "visitantes.js"
 ];

@@ -3385,3 +3385,10 @@ html[data-theme="copper"] .pill .dot.muted{ background:#94a3b8 !important; }
       .vp-grupo-integrante{grid-template-columns:1fr!important;align-items:stretch!important}
       .vp-grupo-integrante .vp-int-eliminar{width:100%}
     }
+
+.permisos-internos .internos-board{grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+.permisos-internos .internos-contenido{margin-top:14px}
+.permisos-internos .vale-personal-card p{margin:7px 0}
+.permisos-internos .vale-personal-card details{font-size:.85rem}
+@media(min-width:1251px) and (max-width:1500px){.permisos-internos .internos-board{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:680px){.permisos-internos .vale-personal-mobile-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}}
