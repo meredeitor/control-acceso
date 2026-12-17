@@ -81,14 +81,25 @@ async function renderPermisosInternos(){
       <div><h2>Permisos internos</h2><p>Seguimiento de permisos de Baño y Servicio Médico durante el turno.</p></div>
     </div>
     </div>
-    <div class="vale-dashboard-tools">
-    <input id="internos-buscar" type="search" autocomplete="off" placeholder="Buscar por nombre, nómina o área…" aria-label="Buscar permisos internos por nombre, nómina o área">
-    <button class="ok" data-action="escanearPermisoInterno">Escanear gafete</button>
-    <button class="secondary" data-action="permisosInternos">Actualizar</button></div>
+    <div class="dashboard-toolbar vale-dashboard-head provider-summary-tools">
+      <div class="vale-dashboard-summary">
+        <div class="provider-summary" aria-label="Resumen de permisos internos">
+          <div class="provider-summary-item"><span class="provider-summary-icon" aria-hidden="true">▣</span><span class="provider-summary-copy"><strong data-internos-total="hoy">—</strong><span>Permisos de hoy</span></span></div>
+          <div class="provider-summary-item bad"><span class="provider-summary-icon" aria-hidden="true">↗</span><span class="provider-summary-copy"><strong data-internos-total="fuera">—</strong><span>Fuera</span></span></div>
+          <div class="provider-summary-item final"><span class="provider-summary-icon" aria-hidden="true">✓</span><span class="provider-summary-copy"><strong data-internos-total="finalizados">—</strong><span>Finalizados</span></span></div>
+        </div>
+      </div>
+      <div class="vale-dashboard-tools">
+        <input id="internos-buscar" type="search" autocomplete="off" placeholder="Buscar nombre, nómina o área…" aria-label="Buscar permisos internos por nombre, nómina o área">
+        <button class="secondary" data-action="permisosInternos">Actualizar</button>
+        <button class="secondary" data-action="escanearPermisoInterno">Escanear gafete</button>
+      </div>
+    </div>
     <div class="internos-contenido" aria-live="polite">Consultando permisos…</div>`;
   appEl.replaceChildren(view);
   const contenido = view.querySelector(".internos-contenido");
   const buscador = view.querySelector("#internos-buscar");
+  const resumen = Object.fromEntries([...view.querySelectorAll("[data-internos-total]")].map(el=>[el.dataset.internosTotal,el]));
   const normalizarBusqueda = value => String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
   try{
     const ref = collection(db,COL_PERMISOS_INTERNOS);
@@ -102,6 +113,11 @@ async function renderPermisosInternos(){
         const texto = normalizarBusqueda([v.nombre,v.nomina,v.area].join(" "));
         return terminos.every(termino => texto.includes(termino));
       });
+      const hoy = new Date();
+      const finalizados = filtrados.filter(v=>v.estado === "finalizado").length;
+      resumen.hoy.textContent = filtrados.filter(v=>isSameDay(v.salidaAt.toMillis(),hoy)).length;
+      resumen.fuera.textContent = filtrados.length - finalizados;
+      resumen.finalizados.textContent = finalizados;
       const grupos = ETAPAS_PERMISO_INTERNO.map(([id,label,,subtitulo])=>({id,label,subtitulo,rows:filtrados.filter(v=>v.estado===id)
         .sort((a,b)=>b.salidaAt.toMillis()-a.salidaAt.toMillis())}));
       contenido.innerHTML = `<div class="vale-personal-mobile-tabs" aria-label="Etapas">

@@ -3388,7 +3388,6 @@ html[data-theme="copper"] .pill .dot.muted{ background:#94a3b8 !important; }
 
 .permisos-internos .internos-board{grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
 .permisos-internos .internos-contenido{margin-top:14px}
-.permisos-internos .vale-dashboard-tools{margin-top:14px}
 .permisos-internos .internos-etapa-subtitulo{margin:0 0 10px;color:var(--muted);font-size:.8rem}
 .permisos-internos .vale-personal-card p{margin:7px 0}
 .permisos-internos .vale-personal-card details{font-size:.85rem}

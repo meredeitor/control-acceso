@@ -1,5 +1,5 @@
-const CACHE_NAME = "caborca-access-control-v286-20261217";
-const SW_VERSION = "v286";
+const CACHE_NAME = "caborca-access-control-v287-20261217";
+const SW_VERSION = "v287";
 const NAVIGATION_TIMEOUT_MS = 8000;
 
 // Archivos base que siempre quieres offline

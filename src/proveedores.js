@@ -1851,6 +1851,7 @@ function helpAboutHtml(){
       <section class="help-panel">
         <h4>Versiones recientes</h4>
         <div class="help-changelog">
+          <div class="help-release"><b>v287</b><span>Barra unificada de resumen, búsqueda y acciones en Permisos internos.</span></div>
           <div class="help-release"><b>v286</b><span>Encabezado, subtítulos y búsqueda en Permisos internos.</span></div>
           <div class="help-release"><b>v285</b><span>Línea de tiempo de movimientos en Permisos internos.</span></div>
           <div class="help-release"><b>v284</b><span>Kanban y escaneo de gafetes para permisos internos de Baño y Servicio Médico.</span></div>
