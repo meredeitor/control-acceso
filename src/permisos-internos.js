@@ -1,12 +1,12 @@
 const COL_PERMISOS_INTERNOS = "permisos_internos";
 const COL_PERMISOS_INTERNOS_ACTIVOS = "permisos_internos_activos";
 const ETAPAS_PERMISO_INTERNO = [
-  ["fuera","Fuera del puesto","salidaAt"],
-  ["recorrido","En recorrido","salidaAt"],
-  ["espera","En espera","llegadaAt"],
-  ["consulta","En consulta","consultaAt"],
-  ["despachado","De regreso","despachoAt"],
-  ["finalizado","Finalizado","regresoAt"]
+  ["fuera","Fuera del puesto","salidaAt","Permiso de baño en curso"],
+  ["recorrido","En recorrido","salidaAt","Camino a Servicio Médico"],
+  ["espera","En espera","llegadaAt","Pendiente de atención"],
+  ["consulta","En consulta","consultaAt","Atención en curso"],
+  ["despachado","De regreso","despachoAt","Camino al puesto de trabajo"],
+  ["finalizado","Finalizado","regresoAt","Regreso registrado"]
 ];
 const AVANCE_PERMISO_INTERNO = {
   fuera:["finalizado","regresoAt","Registrar regreso al puesto"],
@@ -75,28 +75,45 @@ async function renderPermisosInternos(){
   etapaInternaMovil ||= usuario.role === ROLES.SERVICIO_MEDICO ? "recorrido" : "fuera";
   const view = document.createElement("section");
   view.className = "provider-dashboard-modern vale-dashboard-modern vale-personal-kanban permisos-internos";
-  view.innerHTML = `<div class="provider-dashboard-hero"><h2>Permisos internos</h2></div>
-    <div class="row"><button class="ok" data-action="escanearPermisoInterno">Escanear gafete</button>
+  view.innerHTML = `<div class="provider-dashboard-hero">
+    <div class="provider-dashboard-hero-copy">
+      <div class="provider-dashboard-hero-icon" aria-hidden="true">👤</div>
+      <div><h2>Permisos internos</h2><p>Seguimiento de permisos de Baño y Servicio Médico durante el turno.</p></div>
+    </div>
+    </div>
+    <div class="vale-dashboard-tools">
+    <input id="internos-buscar" type="search" autocomplete="off" placeholder="Buscar por nombre, nómina o área…" aria-label="Buscar permisos internos por nombre, nómina o área">
+    <button class="ok" data-action="escanearPermisoInterno">Escanear gafete</button>
     <button class="secondary" data-action="permisosInternos">Actualizar</button></div>
     <div class="internos-contenido" aria-live="polite">Consultando permisos…</div>`;
   appEl.replaceChildren(view);
   const contenido = view.querySelector(".internos-contenido");
+  const buscador = view.querySelector("#internos-buscar");
+  const normalizarBusqueda = value => String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
   try{
     const ref = collection(db,COL_PERMISOS_INTERNOS);
     const filtro = usuario.role === ROLES.ADMIN ? ref : usuario.role === ROLES.SERVICIO_MEDICO
       ? query(ref,where("tipo","==","medico")) : query(ref,where("supervisorUid","==",usuario.uid));
     let rows = [];
+    let cargado = false;
     const mostrar = () => {
-      const grupos = ETAPAS_PERMISO_INTERNO.map(([id,label])=>({id,label,rows:rows.filter(v=>v.estado===id)
+      const terminos = normalizarBusqueda(buscador.value).trim().split(/\s+/).filter(Boolean);
+      const filtrados = rows.filter(v => {
+        const texto = normalizarBusqueda([v.nombre,v.nomina,v.area].join(" "));
+        return terminos.every(termino => texto.includes(termino));
+      });
+      const grupos = ETAPAS_PERMISO_INTERNO.map(([id,label,,subtitulo])=>({id,label,subtitulo,rows:filtrados.filter(v=>v.estado===id)
         .sort((a,b)=>b.salidaAt.toMillis()-a.salidaAt.toMillis())}));
       contenido.innerHTML = `<div class="vale-personal-mobile-tabs" aria-label="Etapas">
         ${grupos.map(g=>`<button type="button" class="vale-personal-mobile-tab ${g.id===etapaInternaMovil ? "active" : ""}" data-interno-etapa="${g.id}" aria-pressed="${g.id===etapaInternaMovil}">${g.label}<b>${g.rows.length}</b></button>`).join("")}
         </div><div class="grid vales-grid vale-personal-board internos-board">
         ${grupos.map(g=>`<section data-stage="${g.id}" class="col provider-stage ${g.id===etapaInternaMovil ? "active" : ""}">
           <div class="provider-stage-head"><span class="provider-stage-dot"></span>${g.label}<span class="provider-stage-count">${g.rows.length}</span></div>
-          <div class="vale-personal-stage-list">${g.rows.map(renderTarjetaPermisoInterno).join("") || '<p class="provider-empty">Sin permisos</p>'}</div>
+          <p class="internos-etapa-subtitulo">${g.subtitulo}</p>
+          <div class="vale-personal-stage-list">${g.rows.map(renderTarjetaPermisoInterno).join("") || `<p class="provider-empty">${terminos.length ? "Sin coincidencias" : "Sin permisos"}</p>`}</div>
         </section>`).join("")}</div>`;
     };
+    buscador.addEventListener("input",()=>{if(cargado) mostrar();});
     contenido.onclick = event => {
       const button = event.target.closest("[data-interno-etapa]");
       if(!button) return;
@@ -108,6 +125,7 @@ async function renderPermisosInternos(){
       if(!view.isConnected || usuario !== currentUser || snap.metadata.fromCache) return;
       rows = snap.docs.map(d=>d.data()).filter(v=>v.salidaAt &&
         (v.estado !== "finalizado" || isSameDay(v.regresoAt?.toMillis(),new Date())));
+      cargado = true;
       mostrar();
     },error=>{
       console.warn(error);

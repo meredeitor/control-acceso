@@ -2,9 +2,13 @@
 
 Aplicacion PWA para control operativo de accesos, citas, vales, bitacora de guardias, reportes y rondines de seguridad.
 
-Version actual de produccion: `v285`.
+Version actual de produccion: `v286`.
 
 Aplicacion publicada: https://meredeitor.github.io/control-acceso/
+
+## Novedades de v286
+
+- Permisos internos incorpora un encabezado con icono, subtítulos por etapa y búsqueda por nombre, nómina o área.
 
 ## Novedades de v285
 
@@ -491,9 +495,9 @@ Esto fuerza a los equipos a descargar la nueva version de la app.
 
 Version actual:
 
-- Aplicacion visible: `v285`
-- Service Worker: `v285`
-- Cache productiva: `caborca-access-control-v285-20261217`
+- Aplicacion visible: `v286`
+- Service Worker: `v286`
+- Cache productiva: `caborca-access-control-v286-20261217`
 
 ## Mantenimiento recomendado
 
