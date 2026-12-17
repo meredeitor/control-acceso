@@ -893,7 +893,8 @@ function renderModuleHome(){
       link("proximos_vales_personal","Próximos vales",hasPerm("ver_vales_personal"),"Permisos programados para fechas posteriores"),
       link("historial_vales_personal","Historial",hasPerm("ver_historial_vales_personal") && [ROLES.ADMIN,ROLES.GUARDIA].includes(currentUser?.role),"Recorrido completo de vales de personal")]),
     group("Permisos internos","Disponibilidad por turno","👤","vales",[
-      link("permisos_internos","Dashboard",puedeVerPermisosInternos(),"Baño y Servicio Médico","vales_personal")]),
+      link("permisos_internos","Dashboard",puedeVerPermisosInternos(),"Baño y Servicio Médico","vales_personal"),
+      link("historial_permisos_internos","Historial",puedeVerPermisosInternos(),"Recorrido completo de los permisos","historial_vales_personal")]),
     group("Vales de Activo","Control de salida y regreso de activos","📦","provider",[
       link("vales_activos","Dashboard",hasPerm("ver_vales_activos"),"Operación de activos"),
       link("nuevo_vale_activo","Nuevo vale",hasPerm("crear_vale_activo"),"Generar un nuevo vale de activo"),
@@ -905,6 +906,7 @@ function renderModuleHome(){
     group("Guardia y Rondinero","Operación de seguridad","🛡","rounds",[
       link("scan","Escáner de accesos",hasPerm("escanear_qr"),"Proveedores, visitantes y vales"),link("bitacora_guardia","Bitácora",hasPerm("ver_bitacora_guardia")),link("rondinero","Rondinero",hasPerm("rondinero_ver"))]),
     group("Reportes","Consultas y exportaciones","📊","provider",[
+      link("reporte_permisos_internos","Permisos internos",puedeVerReporteInternos(),"Conteos y tiempos por área","reportes"),
       link("historial","Historial",hasPerm("ver_historial")),link("reportes","Indicadores",hasPerm("ver_reportes")),link("reporte_encuesta_visitantes","Encuesta recepción",[ROLES.ADMIN,ROLES.RECEPCIONISTA].includes(currentUser?.role),"Satisfacción del servicio de recepción"),link("reporte_nominas","Reporte Nóminas",currentUser?.role === ROLES.ADMIN && hasPerm("ver_reporte_nominas"),"Minutos excedentes por colaborador"),link("reporte_cambios","Cambios",hasPerm("ver_reporte_cambios")),link("export_excel","Exportar Excel",hasPerm("exportar_excel")),link("export_pdf","Exportar PDF",hasPerm("exportar_excel"))]),
     group("Configuración","Usuarios y seguridad","⚙","visitor",[
       link("mi_cuenta","Mi cuenta",true,"Cambiar contraseña y revisar seguridad"),link("mi_pin","Mi PIN",canConfigurePin()),link("roles","Usuarios",hasPerm("admin_roles")),link("role_permissions","Roles y permisos",hasPerm("admin_roles")),link("personas_visita","Directorio",currentUser?.role === ROLES.ADMIN),link("proveedores","Catálogo proveedores",currentUser?.role === ROLES.ADMIN),link("sesiones_activas","Sesiones activas",hasPerm("ver_sesiones_activas"))]),
@@ -1851,6 +1853,7 @@ function helpAboutHtml(){
       <section class="help-panel">
         <h4>Versiones recientes</h4>
         <div class="help-changelog">
+          <div class="help-release"><b>v288</b><span>Historial de Permisos internos y consulta por área en Reportes.</span></div>
           <div class="help-release"><b>v287</b><span>Barra unificada de resumen, búsqueda y acciones en Permisos internos.</span></div>
           <div class="help-release"><b>v286</b><span>Encabezado, subtítulos y búsqueda en Permisos internos.</span></div>
           <div class="help-release"><b>v285</b><span>Línea de tiempo de movimientos en Permisos internos.</span></div>
@@ -2311,6 +2314,14 @@ if(!sb) return;
   await openValeModal();
   return;
 }
+  if(key === 'reporte_permisos_internos'){
+    sbClose();
+    return renderReportePermisosInternos();
+  }
+  if(key === 'historial_permisos_internos'){
+    sbClose();
+    return renderHistorialPermisosInternos();
+  }
   if(key === 'permisos_internos'){
     sbClose();
     return renderPermisosInternos();

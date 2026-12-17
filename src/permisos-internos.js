@@ -33,6 +33,24 @@ function horaPermisoInterno(value){
   return value?.toDate().toLocaleTimeString("es-MX",{hour:"numeric",minute:"2-digit"}) || "—";
 }
 
+function movimientosPermisoInterno(v){
+  return [["Salida del puesto","salidaAt"],["Llegada a Servicio Médico","llegadaAt"],["Inicio de consulta","consultaAt"],["Fin de consulta","despachoAt"],["Regreso al puesto","regresoAt"]]
+    .filter(([,campo]) => v[campo])
+    .map(([title,campo]) => ({title,ts:v[campo].toMillis()}))
+    .sort((a,b) => a.ts-b.ts);
+}
+
+function consultaPermisosInternos(usuario){
+  const ref = collection(db,COL_PERMISOS_INTERNOS);
+  if(usuario.role === ROLES.ADMIN) return ref;
+  if(usuario.role === ROLES.SERVICIO_MEDICO) return query(ref,where("tipo","==","medico"));
+  return query(ref,where("supervisorUid","==",usuario.uid));
+}
+
+function normalizarBusquedaInternos(value){
+  return String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+}
+
 function renderTarjetaPermisoInterno(v){
   const etapa = ETAPAS_PERMISO_INTERNO.find(e => e[0] === v.estado);
   if(!etapa) return "";
@@ -40,10 +58,6 @@ function renderTarjetaPermisoInterno(v){
   const etapaInicio = v[etapa[2]]?.toMillis() || totalInicio;
   const fin = v.regresoAt?.toMillis() || "";
   const tiempo = inicio => `<span data-interno-inicio="${inicio}" data-interno-fin="${fin}">${formatMinutes(Math.max(0,((fin || Date.now())-inicio)/60000))}</span>`;
-  const hitos = [["Salida del puesto","salidaAt"],["Llegada a Servicio Médico","llegadaAt"],["Inicio de consulta","consultaAt"],["Fin de consulta","despachoAt"],["Regreso al puesto","regresoAt"]]
-    .filter(([,campo]) => v[campo])
-    .map(([title,campo]) => ({title,ts:v[campo].toMillis()}))
-    .sort((a,b) => a.ts-b.ts);
   const duraciones = [
     ["Recorrido de ida","salidaAt","llegadaAt"],["Espera","llegadaAt","consultaAt"],
     ["Consulta","consultaAt","despachoAt"],["Recorrido de regreso","despachoAt","regresoAt"]
@@ -58,7 +72,7 @@ function renderTarjetaPermisoInterno(v){
     ${fin ? "" : `<p>En esta etapa · ${tiempo(etapaInicio)}</p>`}
     <p><strong>${fin ? "Tiempo total" : "Fuera del puesto"} · ${tiempo(totalInicio)}</strong></p>
     <details><summary>◷ Ver movimientos</summary>
-      ${renderKanbanMovementPanel(hitos,false)}
+      ${renderKanbanMovementPanel(movimientosPermisoInterno(v),false)}
       ${duraciones.filter(([,inicio,fin])=>v[inicio] && v[fin]).map(([label,inicio,fin])=>`<div>${label} · ${formatMinutes((v[fin].toMillis()-v[inicio].toMillis())/60000)}</div>`).join("")}
     </details>
   </article>`;
@@ -100,17 +114,14 @@ async function renderPermisosInternos(){
   const contenido = view.querySelector(".internos-contenido");
   const buscador = view.querySelector("#internos-buscar");
   const resumen = Object.fromEntries([...view.querySelectorAll("[data-internos-total]")].map(el=>[el.dataset.internosTotal,el]));
-  const normalizarBusqueda = value => String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
   try{
-    const ref = collection(db,COL_PERMISOS_INTERNOS);
-    const filtro = usuario.role === ROLES.ADMIN ? ref : usuario.role === ROLES.SERVICIO_MEDICO
-      ? query(ref,where("tipo","==","medico")) : query(ref,where("supervisorUid","==",usuario.uid));
+    const filtro = consultaPermisosInternos(usuario);
     let rows = [];
     let cargado = false;
     const mostrar = () => {
-      const terminos = normalizarBusqueda(buscador.value).trim().split(/\s+/).filter(Boolean);
+      const terminos = normalizarBusquedaInternos(buscador.value).trim().split(/\s+/).filter(Boolean);
       const filtrados = rows.filter(v => {
-        const texto = normalizarBusqueda([v.nombre,v.nomina,v.area].join(" "));
+        const texto = normalizarBusquedaInternos([v.nombre,v.nomina,v.area].join(" "));
         return terminos.every(termino => texto.includes(termino));
       });
       const hoy = new Date();
@@ -157,6 +168,210 @@ async function renderPermisosInternos(){
     console.warn(error);
     contenido.textContent = "No se pudieron consultar los permisos. Pulsa Actualizar para reintentar.";
   }
+}
+
+function renderTarjetaHistorialInterno(v){
+  const tipo = v.tipo === "bano" ? "Baño" : "Servicio Médico";
+  const etapa = ETAPAS_PERMISO_INTERNO.find(([estado])=>estado === v.estado)?.[1] || v.estado;
+  const total = v.regresoAt ? formatMinutes((v.regresoAt.toMillis()-v.salidaAt.toMillis())/60000) : "";
+  return `<article class="vale-history-card">
+    <div class="vale-history-card-head">
+      <div><h3>${esc(v.nombre)}</h3><div class="muted">Nómina ${esc(v.nomina)} · ${esc(v.area)} · ${tipo}</div></div>
+      <span class="pill ${v.estado === "finalizado" ? "ok" : "info"}">${esc(etapa)}</span>
+    </div>
+    <p>${esc(v.salidaAt.toDate().toLocaleDateString("es-MX"))}${total ? ` · <strong>Total ${esc(total)}</strong>` : ""}</p>
+    <div class="vale-timeline">${movimientosPermisoInterno(v).map(({title,ts})=>`<div class="vale-timeline-item">
+      <div class="vale-timeline-title">${esc(title)}</div><div class="vale-timeline-meta">${esc(kanbanDateTime(ts))}</div>
+    </div>`).join("")}</div>
+  </article>`;
+}
+
+async function renderHistorialPermisosInternos(){
+  if(!puedeVerPermisosInternos()) return renderModuleHome();
+  cleanup();
+  observarPermisosInternos?.();
+  clearInterval(relojPermisosInternos);
+  currentView = "historial_permisos_internos";
+  moduleReturnView = currentView;
+  const usuario = currentUser;
+  const view = document.createElement("section");
+  view.className = "provider-dashboard-modern";
+  view.innerHTML = `<div class="provider-dashboard-hero">
+    <div class="provider-dashboard-hero-copy"><div class="provider-dashboard-hero-icon" aria-hidden="true">🕘</div>
+      <div><h2>Historial de permisos internos</h2><p>Movimientos de Baño y Servicio Médico desde la salida hasta el regreso al puesto.</p></div>
+    </div>
+    <div class="provider-dashboard-date" id="historial-interno-total" aria-live="polite">Consultando</div>
+  </div>
+  <form class="dashboard-toolbar" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;">
+    <input name="buscar" type="search" autocomplete="off" aria-label="Buscar por nombre, nómina o área" placeholder="Nombre, nómina o área…">
+    <input name="desde" type="date" aria-label="Desde">
+    <input name="hasta" type="date" aria-label="Hasta">
+    <select name="tipo" aria-label="Tipo de permiso"><option value="">Todos los tipos</option><option value="bano">Baño</option><option value="medico">Servicio Médico</option></select>
+    <select name="estado" aria-label="Estado"><option value="">Todos los estados</option>${ETAPAS_PERMISO_INTERNO.map(([id,label])=>`<option value="${id}">${label}</option>`).join("")}</select>
+    <button type="submit">Aplicar filtros</button><button type="button" class="secondary" id="historial-interno-recargar">Actualizar</button>
+  </form>
+  <div class="vale-history-grid" id="historial-interno-lista" aria-live="polite">Consultando permisos…</div>`;
+  appEl.replaceChildren(view);
+  const form = view.querySelector("form");
+  const lista = view.querySelector("#historial-interno-lista");
+  const total = view.querySelector("#historial-interno-total");
+  const recargar = view.querySelector("#historial-interno-recargar");
+  let rows = [];
+  let filtros = new FormData(form);
+  function mostrar(){
+    const terminos = normalizarBusquedaInternos(filtros.get("buscar")).trim().split(/\s+/).filter(Boolean);
+    const desde = filtros.get("desde");
+    const hasta = filtros.get("hasta");
+    const inicio = desde ? new Date(`${desde}T00:00:00`).getTime() : -Infinity;
+    const fin = hasta ? new Date(`${hasta}T23:59:59.999`).getTime() : Infinity;
+    const tipo = filtros.get("tipo");
+    const estado = filtros.get("estado");
+    const resultados = rows.filter(v=>{
+      const ts = v.salidaAt.toMillis();
+      const texto = normalizarBusquedaInternos([v.nombre,v.nomina,v.area].join(" "));
+      return ts >= inicio && ts <= fin && (!tipo || v.tipo === tipo) && (!estado || v.estado === estado)
+        && terminos.every(termino=>texto.includes(termino));
+    });
+    total.textContent = `${resultados.length} ${resultados.length === 1 ? "registro" : "registros"}`;
+    lista.innerHTML = resultados.map(renderTarjetaHistorialInterno).join("") || '<div class="card">No hay permisos que coincidan con los filtros.</div>';
+  }
+  let cargado = false;
+  form.onsubmit = event=>{
+    event.preventDefault();
+    filtros = new FormData(form);
+    if(cargado) mostrar();
+  };
+  async function cargar(){
+    recargar.disabled = true;
+    try{
+      const snap = await getDocsFromServer(consultaPermisosInternos(usuario));
+      if(!view.isConnected || currentUser !== usuario) return;
+      rows = snap.docs.map(d=>d.data()).filter(v=>v.salidaAt)
+        .sort((a,b)=>b.salidaAt.toMillis()-a.salidaAt.toMillis());
+      cargado = true;
+      mostrar();
+    }catch(error){
+      console.warn(error);
+      if(!view.isConnected) return;
+      if(cargado) toast("Historial sin actualizar","Se muestran los últimos datos consultados.","warn");
+      else{
+        total.textContent = "Sin datos";
+        lista.textContent = "No se pudo cargar el historial. Pulsa Actualizar para reintentar.";
+      }
+    }finally{recargar.disabled = false;}
+  }
+  recargar.onclick = cargar;
+  await cargar();
+}
+
+function puedeVerReporteInternos(){
+  return currentUser?.role === ROLES.ADMIN;
+}
+
+const TRAMOS_REPORTE_INTERNO = [
+  ["Tiempo total","salidaAt","regresoAt"],
+  ["Recorrido de ida","salidaAt","llegadaAt"],
+  ["Espera","llegadaAt","consultaAt"],
+  ["Consulta","consultaAt","despachoAt"],
+  ["Recorrido de regreso","despachoAt","regresoAt"]
+];
+
+function resumirPermisosInternos(rows){
+  const porArea = new Map();
+  for(const vale of rows){
+    const area = vale.area || "Sin área";
+    const tipo = vale.tipo;
+    if(!porArea.has(area)) porArea.set(area,new Map());
+    const tipos = porArea.get(area);
+    if(!tipos.has(tipo)) tipos.set(tipo,{area,tipo,total:0,activos:0,finalizados:0,
+      tiempos:TRAMOS_REPORTE_INTERNO.map(()=>({minutos:0,cantidad:0}))});
+    const grupo = tipos.get(tipo);
+    grupo.total++;
+    if(vale.estado === "finalizado") grupo.finalizados++;
+    else grupo.activos++;
+    TRAMOS_REPORTE_INTERNO.forEach(([,campoInicio,campoFin],i)=>{
+      const inicio = vale[campoInicio]?.toMillis();
+      const fin = vale[campoFin]?.toMillis();
+      if(!Number.isFinite(inicio) || !Number.isFinite(fin) || fin < inicio) return;
+      grupo.tiempos[i].minutos += (fin-inicio)/60000;
+      grupo.tiempos[i].cantidad++;
+    });
+  }
+  return [...porArea.values()].flatMap(tipos=>[...tipos.values()])
+    .sort((a,b)=>a.area.localeCompare(b.area,"es") || a.tipo.localeCompare(b.tipo));
+}
+
+async function renderReportePermisosInternos(){
+  if(!puedeVerReporteInternos()) return renderModuleHome();
+  cleanup();
+  observarPermisosInternos?.();
+  clearInterval(relojPermisosInternos);
+  currentView = "reporte_permisos_internos";
+  moduleReturnView = currentView;
+  const usuario = currentUser;
+  const fecha = todayISO();
+  const view = document.createElement("section");
+  view.className = "provider-dashboard-modern";
+  view.innerHTML = `<div class="provider-dashboard-hero">
+    <div class="provider-dashboard-hero-copy"><div class="provider-dashboard-hero-icon" aria-hidden="true">📊</div>
+    <div><h2>Reporte de permisos internos</h2><p>Conteos y tiempos de Baño y Servicio Médico por área.</p></div></div>
+  </div>
+  <form class="dashboard-toolbar" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;">
+    <label>Desde <input type="date" name="desde" value="${fecha.slice(0,7)}-01" required></label>
+    <label>Hasta <input type="date" name="hasta" value="${fecha}" required></label>
+    <label>Área <select name="area"><option value="">Todas las áreas</option></select></label>
+    <label>Tipo <select name="tipo"><option value="">Todos los tipos</option><option value="bano">Baño</option><option value="medico">Servicio Médico</option></select></label>
+    <button type="submit">Consultar</button>
+  </form>
+  <p data-reporte-interno-estado role="status"></p>
+  <div data-reporte-interno-tabla style="overflow-x:auto"></div>`;
+  appEl.replaceChildren(view);
+  const form = view.querySelector("form");
+  const status = view.querySelector("[data-reporte-interno-estado]");
+  const tabla = view.querySelector("[data-reporte-interno-tabla]");
+  const boton = form.querySelector("button");
+  async function consultar(){
+    const filtros = new FormData(form);
+    const desde = filtros.get("desde");
+    const hasta = filtros.get("hasta");
+    if(!desde || !hasta || desde > hasta){status.textContent = "Selecciona un rango de fechas válido.";return;}
+    const inicio = new Date(`${desde}T00:00:00`);
+    const fin = new Date(`${hasta}T00:00:00`);
+    fin.setDate(fin.getDate()+1);
+    boton.disabled = true;
+    tabla.replaceChildren();
+    status.textContent = "Consultando permisos…";
+    try{
+      const snap = await getDocsFromServer(query(consultaPermisosInternos(usuario),
+        where("salidaAt",">=",inicio),where("salidaAt","<",fin)));
+      if(!view.isConnected || currentUser !== usuario) return;
+      const rows = snap.docs.map(d=>d.data());
+      const area = filtros.get("area");
+      const tipo = filtros.get("tipo");
+      const areas = [...new Set(rows.map(v=>v.area || "Sin área"))].sort((a,b)=>a.localeCompare(b,"es"));
+      const selectArea = form.elements.namedItem("area");
+      selectArea.replaceChildren(new Option("Todas las áreas",""),...[...new Set([...areas,...(area ? [area] : [])])].map(a=>new Option(a,a)));
+      selectArea.value = area;
+      const filtrados = rows.filter(v=>(!area || (v.area || "Sin área") === area) && (!tipo || v.tipo === tipo));
+      const grupos = resumirPermisosInternos(filtrados);
+      status.textContent = grupos.length ? `${filtrados.length} permisos. Los promedios incluyen únicamente tramos con inicio y fin registrados.` : "No hay permisos para los filtros seleccionados.";
+      if(!grupos.length) return;
+      tabla.innerHTML = `<table class="table">
+        <thead><tr><th>Área</th><th>Tipo</th><th>Permisos</th><th>Activos</th><th>Finalizados</th><th>Tiempo acumulado</th>
+        ${TRAMOS_REPORTE_INTERNO.map(([label])=>`<th>${label} promedio</th>`).join("")}</tr></thead>
+        <tbody>${grupos.map(g=>`<tr><td>${esc(g.area)}</td><td>${g.tipo === "bano" ? "Baño" : "Servicio Médico"}</td>
+          <td>${g.total}</td><td>${g.activos}</td><td>${g.finalizados}</td>
+          <td>${g.tiempos[0].cantidad ? formatMinutes(g.tiempos[0].minutos) : "—"}</td>
+          ${g.tiempos.map(({minutos,cantidad})=>`<td>${cantidad ? formatMinutes(minutos/cantidad) : "—"}</td>`).join("")}
+        </tr>`).join("")}</tbody>
+      </table>`;
+    }catch(error){
+      console.warn(error);
+      status.textContent = "No se pudo cargar el reporte. Pulsa Consultar para reintentar.";
+    }finally{boton.disabled = false;}
+  }
+  form.onsubmit = event=>{event.preventDefault();if(!boton.disabled) consultar();};
+  await consultar();
 }
 
 async function abrirPermisoInternoDesdeGafete(texto){
