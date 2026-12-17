@@ -1853,6 +1853,7 @@ function helpAboutHtml(){
       <section class="help-panel">
         <h4>Versiones recientes</h4>
         <div class="help-changelog">
+          <div class="help-release"><b>v289</b><span>Acumulado por persona para RH en el reporte de Permisos internos.</span></div>
           <div class="help-release"><b>v288</b><span>Historial de Permisos internos y consulta por área en Reportes.</span></div>
           <div class="help-release"><b>v287</b><span>Barra unificada de resumen, búsqueda y acciones en Permisos internos.</span></div>
           <div class="help-release"><b>v286</b><span>Encabezado, subtítulos y búsqueda en Permisos internos.</span></div>

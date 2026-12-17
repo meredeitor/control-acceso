@@ -301,6 +301,27 @@ function resumirPermisosInternos(rows){
     .sort((a,b)=>a.area.localeCompare(b.area,"es") || a.tipo.localeCompare(b.tipo));
 }
 
+function acumularPermisosInternosPorPersona(rows){
+  const personas = new Map();
+  for(const vale of rows){
+    if(!personas.has(vale.nomina)){
+      personas.set(vale.nomina,{nomina:vale.nomina,nombre:vale.nombre,areas:new Set(),finalizados:0,pendientes:0,sinTiempo:0,bano:0,medico:0});
+    }
+    const persona = personas.get(vale.nomina);
+    if(vale.area) persona.areas.add(vale.area);
+    if(vale.estado !== "finalizado"){persona.pendientes++;continue;}
+    persona.finalizados++;
+    const inicio = vale.salidaAt?.toMillis();
+    const fin = vale.regresoAt?.toMillis();
+    if(!Number.isFinite(inicio) || !Number.isFinite(fin) || fin < inicio || !["bano","medico"].includes(vale.tipo)){
+      persona.sinTiempo++;
+      continue;
+    }
+    persona[vale.tipo] += (fin-inicio)/60000;
+  }
+  return [...personas.values()].sort((a,b)=>a.nombre.localeCompare(b.nombre,"es") || a.nomina.localeCompare(b.nomina,"es",{numeric:true}));
+}
+
 async function renderReportePermisosInternos(){
   if(!puedeVerReporteInternos()) return renderModuleHome();
   cleanup();
@@ -324,7 +345,7 @@ async function renderReportePermisosInternos(){
     <button type="submit">Consultar</button>
   </form>
   <p data-reporte-interno-estado role="status"></p>
-  <div data-reporte-interno-tabla style="overflow-x:auto"></div>`;
+  <div data-reporte-interno-tabla></div>`;
   appEl.replaceChildren(view);
   const form = view.querySelector("form");
   const status = view.querySelector("[data-reporte-interno-estado]");
@@ -354,9 +375,17 @@ async function renderReportePermisosInternos(){
       selectArea.value = area;
       const filtrados = rows.filter(v=>(!area || (v.area || "Sin área") === area) && (!tipo || v.tipo === tipo));
       const grupos = resumirPermisosInternos(filtrados);
+      const personas = acumularPermisosInternosPorPersona(filtrados);
       status.textContent = grupos.length ? `${filtrados.length} permisos. Los promedios incluyen únicamente tramos con inicio y fin registrados.` : "No hay permisos para los filtros seleccionados.";
       if(!grupos.length) return;
-      tabla.innerHTML = `<table class="table">
+      tabla.innerHTML = `<h3>Acumulado por persona para RH</h3>
+      <p>Minutos registrados en permisos con regreso confirmado. RH determina qué tiempo procede descontar.</p>
+      <div style="overflow-x:auto"><table class="table">
+        <thead><tr><th>Nómina</th><th>Colaborador</th><th>Área</th><th>Finalizados</th><th>Activos</th><th>Sin tiempo válido</th><th>Baño (min)</th><th>Servicio Médico (min)</th><th>Total registrado (min)</th></tr></thead>
+        <tbody>${personas.map(p=>`<tr><td>${esc(p.nomina)}</td><td>${esc(p.nombre)}</td><td>${esc([...p.areas].join(", ") || "—")}</td><td>${p.finalizados}</td><td>${p.pendientes}</td><td>${p.sinTiempo}</td><td>${p.bano.toFixed(2)}</td><td>${p.medico.toFixed(2)}</td><td><strong>${(p.bano+p.medico).toFixed(2)}</strong></td></tr>`).join("")}</tbody>
+      </table></div>
+      <h3>Resumen por área</h3>
+      <div style="overflow-x:auto"><table class="table">
         <thead><tr><th>Área</th><th>Tipo</th><th>Permisos</th><th>Activos</th><th>Finalizados</th><th>Tiempo acumulado</th>
         ${TRAMOS_REPORTE_INTERNO.map(([label])=>`<th>${label} promedio</th>`).join("")}</tr></thead>
         <tbody>${grupos.map(g=>`<tr><td>${esc(g.area)}</td><td>${g.tipo === "bano" ? "Baño" : "Servicio Médico"}</td>
@@ -364,7 +393,7 @@ async function renderReportePermisosInternos(){
           <td>${g.tiempos[0].cantidad ? formatMinutes(g.tiempos[0].minutos) : "—"}</td>
           ${g.tiempos.map(({minutos,cantidad})=>`<td>${cantidad ? formatMinutes(minutos/cantidad) : "—"}</td>`).join("")}
         </tr>`).join("")}</tbody>
-      </table>`;
+      </table></div>`;
     }catch(error){
       console.warn(error);
       status.textContent = "No se pudo cargar el reporte. Pulsa Consultar para reintentar.";
