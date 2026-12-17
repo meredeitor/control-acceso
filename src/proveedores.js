@@ -899,10 +899,6 @@ function renderModuleHome(){
       link("vales_activos","Dashboard",hasPerm("ver_vales_activos"),"Operación de activos"),
       link("nuevo_vale_activo","Nuevo vale",hasPerm("crear_vale_activo"),"Generar un nuevo vale de activo"),
       link("historial_vales_activos","Historial",hasPerm("ver_historial_vales_activos") && [ROLES.ADMIN,ROLES.GUARDIA].includes(currentUser?.role),"Recorrido de Vales de Activo")]),
-    group("Devoluciones de Exótico","Sobrantes, cambios físicos y reposiciones","↩","provider",[
-      link("devoluciones_exotico","Dashboard",puedeVerExotico(),"Operación de devoluciones","vales_activos"),
-      link("nuevo_vale_exotico","Nuevo vale",puedeOperarExotico("calidad"),"Generar un nuevo vale de devolución","nuevo_vale_activo"),
-      link("historial_exotico","Historial",puedeVerExotico(),"Recorrido de Vales de Exótico","historial_vales_activos")]),
     group("Guardia y Rondinero","Operación de seguridad","🛡","rounds",[
       link("scan","Escáner de accesos",hasPerm("escanear_qr"),"Proveedores, visitantes y vales"),link("bitacora_guardia","Bitácora",hasPerm("ver_bitacora_guardia")),link("rondinero","Rondinero",hasPerm("rondinero_ver"))]),
     group("Reportes","Consultas y exportaciones","📊","provider",[
@@ -1853,6 +1849,7 @@ function helpAboutHtml(){
       <section class="help-panel">
         <h4>Versiones recientes</h4>
         <div class="help-changelog">
+          <div class="help-release"><b>v290</b><span>Devoluciones de Exótico se oculta del menú principal.</span></div>
           <div class="help-release"><b>v289</b><span>Acumulado por persona para RH en el reporte de Permisos internos.</span></div>
           <div class="help-release"><b>v288</b><span>Historial de Permisos internos y consulta por área en Reportes.</span></div>
           <div class="help-release"><b>v287</b><span>Barra unificada de resumen, búsqueda y acciones en Permisos internos.</span></div>

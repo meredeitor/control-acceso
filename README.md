@@ -2,9 +2,13 @@
 
 Aplicacion PWA para control operativo de accesos, citas, vales, bitacora de guardias, reportes y rondines de seguridad.
 
-Version actual de produccion: `v289`.
+Version actual de produccion: `v290`.
 
 Aplicacion publicada: https://meredeitor.github.io/control-acceso/
+
+## Novedades de v290
+
+- Devoluciones de Exótico se oculta del menú principal.
 
 ## Novedades de v289
 
@@ -507,9 +511,9 @@ Esto fuerza a los equipos a descargar la nueva version de la app.
 
 Version actual:
 
-- Aplicacion visible: `v289`
-- Service Worker: `v289`
-- Cache productiva: `caborca-access-control-v289-20261217`
+- Aplicacion visible: `v290`
+- Service Worker: `v290`
+- Cache productiva: `caborca-access-control-v290-20261217`
 
 ## Mantenimiento recomendado
 
