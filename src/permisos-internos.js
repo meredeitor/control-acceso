@@ -40,7 +40,10 @@ function renderTarjetaPermisoInterno(v){
   const etapaInicio = v[etapa[2]]?.toMillis() || totalInicio;
   const fin = v.regresoAt?.toMillis() || "";
   const tiempo = inicio => `<span data-interno-inicio="${inicio}" data-interno-fin="${fin}">${formatMinutes(Math.max(0,((fin || Date.now())-inicio)/60000))}</span>`;
-  const hitos = [["Salida del puesto","salidaAt"],["Llegada a Servicio Médico","llegadaAt"],["Inicio de consulta","consultaAt"],["Fin de consulta","despachoAt"],["Regreso al puesto","regresoAt"]];
+  const hitos = [["Salida del puesto","salidaAt"],["Llegada a Servicio Médico","llegadaAt"],["Inicio de consulta","consultaAt"],["Fin de consulta","despachoAt"],["Regreso al puesto","regresoAt"]]
+    .filter(([,campo]) => v[campo])
+    .map(([title,campo]) => ({title,ts:v[campo].toMillis()}))
+    .sort((a,b) => a.ts-b.ts);
   const duraciones = [
     ["Recorrido de ida","salidaAt","llegadaAt"],["Espera","llegadaAt","consultaAt"],
     ["Consulta","consultaAt","despachoAt"],["Recorrido de regreso","despachoAt","regresoAt"]
@@ -55,7 +58,7 @@ function renderTarjetaPermisoInterno(v){
     ${fin ? "" : `<p>En esta etapa · ${tiempo(etapaInicio)}</p>`}
     <p><strong>${fin ? "Tiempo total" : "Fuera del puesto"} · ${tiempo(totalInicio)}</strong></p>
     <details><summary>◷ Ver movimientos</summary>
-      ${hitos.filter(([,campo])=>v[campo]).map(([label,campo])=>`<div>${label} · ${horaPermisoInterno(v[campo])}</div>`).join("")}
+      ${renderKanbanMovementPanel(hitos,false)}
       ${duraciones.filter(([,inicio,fin])=>v[inicio] && v[fin]).map(([label,inicio,fin])=>`<div>${label} · ${formatMinutes((v[fin].toMillis()-v[inicio].toMillis())/60000)}</div>`).join("")}
     </details>
   </article>`;

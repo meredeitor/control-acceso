@@ -1851,6 +1851,7 @@ function helpAboutHtml(){
       <section class="help-panel">
         <h4>Versiones recientes</h4>
         <div class="help-changelog">
+          <div class="help-release"><b>v285</b><span>Línea de tiempo de movimientos en Permisos internos.</span></div>
           <div class="help-release"><b>v284</b><span>Kanban y escaneo de gafetes para permisos internos de Baño y Servicio Médico.</span></div>
           <div class="help-release"><b>v283</b><span>Recepción de Herramentales disponible en Proveedores y el kiosco, con una cita por horario.</span></div>
           <div class="help-release"><b>v282</b><span>Vales de personal e IMSS con folios semanales únicos reservados en Firestore.</span></div>
